@@ -51,7 +51,7 @@ export default function InvestmentModal({ company }) {
           <span>{company.category}</span>
         </div>
 
-        <div className="investment-modal__fields">
+        <div className="flex flex-col gap-4">
           <label htmlFor="investor-name">투자자 이름</label>
           <input
             id="investor-name"
@@ -97,7 +97,7 @@ export default function InvestmentModal({ company }) {
           {errors.passwordConfirm && <p>{errors.passwordConfirm}</p>}
         </div>
 
-        <div className="investment-modal__actions">
+        <div className="flex justify-between">
           <DialogClose type="button">취소</DialogClose>
           <button type="submit" className="rounded-lg bg-orange-500">
             투자하기
