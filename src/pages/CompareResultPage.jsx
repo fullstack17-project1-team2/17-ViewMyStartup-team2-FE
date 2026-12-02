@@ -1,11 +1,14 @@
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import InvestmentModal from "@/components/layout/InvestmentModal";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 
-export default function comparisonResult({ companies }) {
+export default function CompareResultPage() {
+  // api 연동 전 테스트
+  const myCompany = {
+    id: 1,
+    name: "테스트 기업",
+    category: "IT",
+    image: "",
+  };
   return (
     <section>
       <div>
@@ -43,9 +46,13 @@ export default function comparisonResult({ companies }) {
           ))} */}
         </tbody>
       </table>
-      <DialogTrigger className="rounded-lg bg-orange-500">
-        나의 기업에 투자하기
-      </DialogTrigger>
+
+      <Dialog>
+        <DialogTrigger className="rounded-lg bg-orange-500">
+          나의 기업에 투자하기
+        </DialogTrigger>
+        <InvestmentModal company={myCompany} />{" "}
+      </Dialog>
     </section>
   );
 }
