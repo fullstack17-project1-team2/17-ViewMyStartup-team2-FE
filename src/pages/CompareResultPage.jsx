@@ -1,3 +1,10 @@
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
 export default function comparisonResult({ companies }) {
   return (
     <section>
@@ -36,6 +43,9 @@ export default function comparisonResult({ companies }) {
           ))} */}
         </tbody>
       </table>
+      <DialogTrigger className="rounded-lg bg-orange-500">
+        나의 기업에 투자하기
+      </DialogTrigger>
     </section>
   );
 }
