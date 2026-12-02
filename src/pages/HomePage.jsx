@@ -1,7 +1,7 @@
-/*
+import { Navigate } from "react-router-dom";
+
 function HomePage() {
-  return null;
+  return <Navigate to="/compare" replace />;
 }
 
 export default HomePage;
-*/
