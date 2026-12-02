@@ -64,21 +64,8 @@ const useInvestmentValidation = (
     passwordConfirm,
   );
 
-  const validate = (
-    investorName,
-    amount,
-    comment,
-    password,
-    passwordConfirm,
-  ) => {
-    const newErrors = getErrors(
-      investorName,
-      amount,
-      comment,
-      password,
-      passwordConfirm,
-    );
-    return Object.values(newErrors).every((message) => message === "");
+  const validate = () => {
+    return Object.values(errors).every((message) => message === "");
   };
 
   return { errors, validate };
