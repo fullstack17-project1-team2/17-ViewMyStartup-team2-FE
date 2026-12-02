@@ -1,0 +1,42 @@
+import { Routes, Route } from "react-router-dom";
+
+import MainLayout from "../layouts/MainLayout";
+
+import HomePage from "../pages/HomePage";
+import CompanyListPage from "../pages/CompanyListPage";
+import CompanyDetailPage from "../pages/CompanyDetailPage";
+import ComparePage from "../pages/ComparePage";
+import ComparisonStatusPage from "../pages/ComparisonStatusPage";
+import InvestmentStatusPage from "../pages/InvestmentStatusPage";
+import NotFoundPage from "../pages/NotFoundPage";
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<MainLayout />}>
+        {/* 1. 랜딩페이지 */}
+        <Route index element={<HomePage />} />
+
+        {/* 2. 전체 기업 목록 페이지 */}
+        <Route path="companies" element={<CompanyListPage />} />
+
+        {/* 3. 기업 상세 페이지 */}
+        <Route path="companies/:id" element={<CompanyDetailPage />} />
+
+        {/* 4. 기업 비교 페이지 */}
+        <Route path="compare" element={<ComparePage />} />
+
+        {/* 5. 기업 비교 현황 페이지 */}
+        <Route path="comparison-status" element={<ComparisonStatusPage />} />
+
+        {/* 6. 기업 투자 현황 페이지 */}
+        <Route path="investment-status" element={<InvestmentStatusPage />} />
+
+        {/* 7. 존재하지 않는 페이지 */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default AppRoutes;
