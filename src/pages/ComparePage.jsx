@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
 
 import { confirmComparison, getCompanies } from "../api/comparison";
@@ -35,6 +36,7 @@ function CompanyAvatar({ company, size = "md" }) {
 }
 
 function ComparePage() {
+  const navigate = useNavigate();
   const [companies, setCompanies] = useState([]);
   const [selection, setSelection] = useState(getSavedSelection);
   const [modalRole, setModalRole] = useState(null);
@@ -138,7 +140,7 @@ function ComparePage() {
     setError("");
     try {
       await confirmComparison({ myCompanyId: selection.myCompanyId, targetCompanyIds: selection.targetCompanyIds });
-      setNotice("비교 요청이 완료되었습니다.");
+      navigate("/compare/result");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "비교 요청에 실패했습니다. 백엔드 실행 상태를 확인해 주세요.");
     } finally {
