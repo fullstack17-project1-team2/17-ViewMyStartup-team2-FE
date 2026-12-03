@@ -1,7 +1,317 @@
-/*
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Check, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
+
+import { confirmComparison, getCompanies } from "../api/comparison";
+
+const MAX_TARGETS = 5;
+const PAGE_SIZE = 5;
+const COMPANY_PAGE_SIZE = 100;
+const STORAGE_KEY = "vms:comparison-selection:v1";
+
+function getSavedSelection() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const savedMyCompanyId = Number(saved.myCompanyId);
+    const myCompanyId = Number.isSafeInteger(savedMyCompanyId) && savedMyCompanyId > 0
+      ? savedMyCompanyId
+      : null;
+    const targetCompanyIds = Array.isArray(saved.targetCompanyIds)
+      ? [...new Set(saved.targetCompanyIds.map(Number))]
+        .filter((id) => Number.isSafeInteger(id) && id > 0 && id !== myCompanyId)
+        .slice(0, MAX_TARGETS)
+      : [];
+
+    return {
+      myCompanyId,
+      targetCompanyIds,
+    };
+  } catch {
+    return { myCompanyId: null, targetCompanyIds: [] };
+  }
+}
+
+async function getAllCompanies() {
+  const params = { size: COMPANY_PAGE_SIZE, sortBy: "funding", order: "desc" };
+  const firstPage = await getCompanies({ ...params, page: 1 });
+  const firstPageList = Array.isArray(firstPage?.list) ? firstPage.list : [];
+  const totalCount = Number(firstPage?.totalCount);
+  const pageCount = Number.isFinite(totalCount)
+    ? Math.ceil(totalCount / COMPANY_PAGE_SIZE)
+    : 1;
+
+  if (pageCount <= 1) return firstPageList;
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: pageCount - 1 }, (_, index) =>
+      getCompanies({ ...params, page: index + 2 }),
+    ),
+  );
+
+  return [
+    ...firstPageList,
+    ...remainingPages.flatMap((page) => (Array.isArray(page?.list) ? page.list : [])),
+  ];
+}
+
+function CompanyAvatar({ company, size = "md" }) {
+  const [failed, setFailed] = useState(false);
+  const sizeClass = size === "card" ? "h-20 w-20 text-3xl" : size === "lg" ? "h-16 w-16 text-2xl" : size === "sm" ? "h-9 w-9 text-sm" : "h-12 w-12 text-lg";
+  const apiBaseUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+  const logoUrl = company.logoUrl?.startsWith("http") ? company.logoUrl : `${apiBaseUrl}${company.logoUrl || ""}`;
+
+  if (company.logoUrl && !failed) {
+    return <img src={logoUrl} alt="" onError={() => setFailed(true)} className={`${sizeClass} rounded-full bg-white object-contain`} />;
+  }
+
+  return <span className={`flex ${sizeClass} items-center justify-center rounded-full bg-violet-600 font-bold text-white`} aria-hidden="true">{company.name?.slice(0, 1) || "?"}</span>;
+}
+
 function ComparePage() {
-  return null;
+  const navigate = useNavigate();
+  const [companies, setCompanies] = useState([]);
+  const [selection, setSelection] = useState(getSavedSelection);
+  const [modalRole, setModalRole] = useState(null);
+  const [search, setSearch] = useState("");
+  const [modalPage, setModalPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getAllCompanies()
+      .then((list) => { if (mounted) setCompanies(list); })
+      .catch((requestError) => {
+        if (mounted) setError(requestError.response?.data?.message || "기업 목록을 불러오지 못했습니다. 백엔드와 데이터베이스 실행 상태를 확인해 주세요.");
+      })
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+  }, [selection]);
+
+  const companiesById = useMemo(() => new Map(companies.map((company) => [company.id, company])), [companies]);
+  const myCompany = companiesById.get(selection.myCompanyId);
+  const targets = selection.targetCompanyIds.map((id) => companiesById.get(id)).filter(Boolean);
+  const filteredCompanies = companies.filter((company) =>
+    `${company.name} ${company.category || ""}`.toLocaleLowerCase("ko-KR").includes(search.trim().toLocaleLowerCase("ko-KR")),
+  );
+  const pageCount = Math.max(1, Math.ceil(filteredCompanies.length / PAGE_SIZE));
+  const pageCompanies = filteredCompanies.slice((modalPage - 1) * PAGE_SIZE, modalPage * PAGE_SIZE);
+  const firstVisiblePage = Math.floor((modalPage - 1) / 5) * 5 + 1;
+  const visiblePages = Array.from({ length: Math.min(5, pageCount - firstVisiblePage + 1) }, (_, index) => firstVisiblePage + index);
+  const selectedInModal = modalRole === "my"
+    ? [myCompany].filter(Boolean)
+    : targets;
+
+  function openPicker(role) {
+    setModalRole(role);
+    setSearch("");
+    setModalPage(1);
+    setNotice("");
+  }
+
+  function closePicker() {
+    setModalRole(null);
+    setSearch("");
+    setModalPage(1);
+  }
+
+  function toggleCompany(company) {
+    if (modalRole === "my") {
+      setSelection((current) => ({
+        ...current,
+        myCompanyId: company.id,
+        targetCompanyIds: current.targetCompanyIds.filter((id) => id !== company.id),
+      }));
+      closePicker();
+      return;
+    }
+
+    if (selection.targetCompanyIds.includes(company.id)) {
+      setSelection((current) => ({
+        ...current,
+        targetCompanyIds: current.targetCompanyIds.filter((id) => id !== company.id),
+      }));
+      setNotice("");
+      return;
+    }
+
+    if (company.id === selection.myCompanyId) {
+      setNotice("내 기업은 비교 대상으로 추가할 수 없습니다.");
+      return;
+    }
+    if (selection.targetCompanyIds.length >= MAX_TARGETS) {
+      setNotice(`비교 기업은 최대 ${MAX_TARGETS}개까지 선택할 수 있습니다.`);
+      return;
+    }
+
+    setSelection((current) => ({ ...current, targetCompanyIds: [...current.targetCompanyIds, company.id] }));
+    setNotice("");
+  }
+
+  function removeTarget(companyId) {
+    setSelection((current) => ({
+      ...current,
+      targetCompanyIds: current.targetCompanyIds.filter((id) => id !== companyId),
+    }));
+  }
+
+  function clearSelection() {
+    setSelection({ myCompanyId: null, targetCompanyIds: [] });
+    setNotice("");
+  }
+
+  async function compareCompanies() {
+    if (!selection.myCompanyId || !selection.targetCompanyIds.length) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const result = await confirmComparison({ myCompanyId: selection.myCompanyId, targetCompanyIds: selection.targetCompanyIds });
+      navigate("/compare/result", { state: { result } });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "비교 요청에 실패했습니다. 백엔드 실행 상태를 확인해 주세요.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="min-h-[calc(100vh-60px)] bg-[#111111] px-5 pb-20 pt-20 text-white sm:px-8">
+      <div className="mx-auto max-w-[1200px]">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h1 className="text-lg font-semibold sm:text-xl">나의 기업을 선택해 주세요!</h1>
+          {myCompany && (
+            <button type="button" onClick={clearSelection} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#ff4b2b] px-5 text-sm font-semibold text-white transition hover:bg-[#ff6044]">
+              <RotateCcw size={17} /> 전체 초기화
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-[4px] border border-dashed border-white/[0.08] p-[15px]">
+          {myCompany ? (
+            <article className="relative flex min-h-[268px] flex-col items-center justify-center gap-3 rounded-[4px] bg-[#202020] px-5 py-8 text-center">
+              <button type="button" onClick={clearSelection} className="absolute right-5 top-5 text-sm text-zinc-500 underline underline-offset-4 transition hover:text-white">선택 취소</button>
+              <CompanyAvatar company={myCompany} size="lg" />
+              <div><h2 className="text-xl font-semibold">{myCompany.name}</h2><p className="mt-1 text-sm text-zinc-400">{myCompany.category}</p></div>
+            </article>
+          ) : (
+            <button type="button" onClick={() => openPicker("my")} className="flex min-h-[268px] w-full flex-col items-center justify-center gap-4 rounded-[4px] bg-[#202020] text-white transition hover:bg-[#272727] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#dedede] text-[#111]"><Plus size={30} strokeWidth={2.5} /></span>
+              <span className="text-base font-medium">기업 추가</span>
+            </button>
+          )}
+        </div>
+
+        {myCompany && (
+          <section className="mt-8" aria-label="비교 대상 기업 선택">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-semibold sm:text-lg">어떤 기업이 궁금하세요? <span className="ml-1 text-sm font-medium">(최대 {MAX_TARGETS}개)</span></h2>
+              <button type="button" onClick={() => openPicker("target")} className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#ff4b2b] px-6 text-sm font-medium text-white transition hover:bg-[#ff6044]">
+                기업 추가하기
+              </button>
+            </div>
+
+            <div className="flex min-h-[300px] items-center justify-center rounded-[4px] bg-[#202020] px-4 py-8 sm:px-8">
+              {targets.length ? (
+                <div className="flex w-full flex-wrap justify-center gap-4">
+                  {targets.map((company) => (
+                    <article key={company.id} className="relative flex h-[188px] w-[126px] shrink-0 flex-col items-center rounded-lg bg-[#303030] px-2 pb-4 pt-8 text-center">
+                      <button type="button" aria-label={`${company.name} 제거`} onClick={() => removeTarget(company.id)} className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#202020] text-zinc-400 transition hover:bg-[#111111] hover:text-white"><Minus size={13} strokeWidth={2.5} /></button>
+                      <CompanyAvatar company={company} size="card" />
+                      <h3 className="mt-2 flex h-10 w-full items-center justify-center overflow-hidden text-sm font-medium leading-5">{company.name}</h3>
+                      <p className="mt-0.5 text-xs text-zinc-500">{company.category || "분야 미등록"}</p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center text-sm text-zinc-500">비교할 기업을 추가해 주세요.</div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {notice && <p role="status" className="mt-4 text-center text-sm text-amber-300">{notice}</p>}
+        {error && <p role="alert" className="mt-4 text-center text-sm text-red-300">{error}</p>}
+        {!error && loading && <p className="mt-4 text-center text-sm text-zinc-500">기업 목록을 불러오는 중입니다…</p>}
+
+        <div className="mt-6 flex justify-center">
+          <button type="button" disabled={!myCompany || !targets.length || submitting} onClick={compareCompanies} className="h-12 min-w-[184px] rounded-full bg-[#ff4b2b] px-8 text-sm font-semibold text-white transition hover:bg-[#ff6044] disabled:cursor-not-allowed disabled:bg-[#333333] disabled:text-[#777777]">
+            {submitting ? "비교 중…" : "기업 비교하기"}
+          </button>
+        </div>
+
+      </div>
+
+      {modalRole && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="company-picker-title" className="flex max-h-[calc(100vh-32px)] w-full max-w-[496px] flex-col overflow-hidden rounded-2xl bg-[#202020] shadow-2xl">
+            <header className="flex items-center justify-between px-6 pb-2 pt-6">
+              <h2 id="company-picker-title" className="text-lg font-bold">{modalRole === "my" ? "나의 기업 선택하기" : "비교할 기업 선택하기"}</h2>
+              <button type="button" aria-label="닫기" onClick={closePicker} className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"><X size={20} /></button>
+            </header>
+
+            <label className="relative mx-6 mt-3 block shrink-0">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white" size={17} />
+              <input value={search} onChange={(event) => { setSearch(event.target.value); setModalPage(1); }} placeholder="기업명 검색" className="h-12 w-full rounded-xl border border-[#777] bg-transparent pl-11 pr-3 text-sm outline-none placeholder:text-zinc-500 focus:border-white" />
+            </label>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+              <section className="mt-5">
+                <h3 className="mb-2 text-base font-semibold">선택한 기업 ({selectedInModal.length})</h3>
+                {selectedInModal.length ? (
+                  <ul>
+                    {selectedInModal.map((company) => (
+                      <li key={company.id} className="flex min-h-[60px] items-center gap-3">
+                        <CompanyAvatar company={company} size="sm" />
+                        <div className="flex min-w-0 flex-1 items-center gap-3"><p className="truncate text-sm font-medium">{company.name}</p><p className="truncate text-xs text-zinc-500">{company.category}</p></div>
+                        {modalRole === "target" && <button type="button" onClick={() => toggleCompany(company)} className="h-12 w-[104px] shrink-0 rounded-xl border border-[#777] text-sm text-zinc-400 transition hover:border-white hover:text-white">선택 해제</button>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="py-4 text-sm text-zinc-500">아직 선택한 기업이 없습니다.</p>}
+              </section>
+
+              <section className="mt-5">
+                <h3 className="mb-2 text-base font-semibold">검색 결과 ({filteredCompanies.length})</h3>
+                {loading ? <p className="py-8 text-center text-sm text-zinc-400">기업 목록을 불러오는 중입니다…</p> : error ? <p className="py-8 text-center text-sm text-red-300">{error}</p> : pageCompanies.length ? (
+                  <ul>
+                    {pageCompanies.map((company) => {
+                      const chosen = modalRole === "my" ? company.id === selection.myCompanyId : selection.targetCompanyIds.includes(company.id);
+                      const unavailable = modalRole === "target" && (company.id === selection.myCompanyId || (!chosen && selection.targetCompanyIds.length >= MAX_TARGETS));
+                      return (
+                        <li key={company.id} className="flex min-h-[60px] items-center gap-3">
+                          <CompanyAvatar company={company} size="sm" />
+                          <div className="flex min-w-0 flex-1 items-center gap-3"><p className="truncate text-sm font-medium">{company.name}</p><p className="truncate text-xs text-zinc-500">{company.category || "분야 미등록"}</p></div>
+                          <button type="button" disabled={unavailable} onClick={() => toggleCompany(company)} className={`h-12 w-[104px] shrink-0 rounded-xl border text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-35 ${chosen ? "border-[#bbb] text-zinc-200" : "border-[#ff4b2b] text-[#ff4b2b] hover:bg-[#ff4b2b]/10"}`}>
+                            {chosen ? <span className="inline-flex items-center gap-1"><Check size={18} />선택완료</span> : "선택하기"}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <p className="py-8 text-center text-sm text-zinc-500">{companies.length ? "검색 결과가 없습니다." : "등록된 기업이 없습니다."}</p>}
+              </section>
+            </div>
+
+            <footer className="flex shrink-0 justify-center px-6 pb-6 pt-3">
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label="이전 페이지" disabled={modalPage <= 1} onClick={() => setModalPage((page) => Math.max(1, page - 1))} className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#303030] text-zinc-400 hover:text-white disabled:opacity-30"><ChevronLeft size={17} /></button>
+                {visiblePages.map((page) => (
+                  <button key={page} type="button" aria-current={modalPage === page ? "page" : undefined} onClick={() => setModalPage(page)} className={`h-8 min-w-8 rounded-lg px-2 text-sm ${modalPage === page ? "bg-[#ff4b2b] font-semibold text-white" : "bg-[#303030] text-zinc-500 hover:text-white"}`}>{page}</button>
+                ))}
+                <button type="button" aria-label="다음 페이지" disabled={modalPage >= pageCount} onClick={() => setModalPage((page) => Math.min(pageCount, page + 1))} className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#303030] text-zinc-400 hover:text-white disabled:opacity-30"><ChevronRight size={17} /></button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      )}
+    </main>
+  );
 }
 
 export default ComparePage;
-*/
