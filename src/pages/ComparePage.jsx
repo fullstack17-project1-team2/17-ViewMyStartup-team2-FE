@@ -6,20 +6,52 @@ import { confirmComparison, getCompanies } from "../api/comparison";
 
 const MAX_TARGETS = 5;
 const PAGE_SIZE = 5;
+const COMPANY_PAGE_SIZE = 100;
 const STORAGE_KEY = "vms:comparison-selection:v1";
 
 function getSavedSelection() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const savedMyCompanyId = Number(saved.myCompanyId);
+    const myCompanyId = Number.isSafeInteger(savedMyCompanyId) && savedMyCompanyId > 0
+      ? savedMyCompanyId
+      : null;
+    const targetCompanyIds = Array.isArray(saved.targetCompanyIds)
+      ? [...new Set(saved.targetCompanyIds.map(Number))]
+        .filter((id) => Number.isSafeInteger(id) && id > 0 && id !== myCompanyId)
+        .slice(0, MAX_TARGETS)
+      : [];
+
     return {
-      myCompanyId: Number(saved.myCompanyId) || null,
-      targetCompanyIds: Array.isArray(saved.targetCompanyIds)
-        ? saved.targetCompanyIds.map(Number).filter(Number.isInteger).slice(0, MAX_TARGETS)
-        : [],
+      myCompanyId,
+      targetCompanyIds,
     };
   } catch {
     return { myCompanyId: null, targetCompanyIds: [] };
   }
+}
+
+async function getAllCompanies() {
+  const params = { size: COMPANY_PAGE_SIZE, sortBy: "funding", order: "desc" };
+  const firstPage = await getCompanies({ ...params, page: 1 });
+  const firstPageList = Array.isArray(firstPage?.list) ? firstPage.list : [];
+  const totalCount = Number(firstPage?.totalCount);
+  const pageCount = Number.isFinite(totalCount)
+    ? Math.ceil(totalCount / COMPANY_PAGE_SIZE)
+    : 1;
+
+  if (pageCount <= 1) return firstPageList;
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: pageCount - 1 }, (_, index) =>
+      getCompanies({ ...params, page: index + 2 }),
+    ),
+  );
+
+  return [
+    ...firstPageList,
+    ...remainingPages.flatMap((page) => (Array.isArray(page?.list) ? page.list : [])),
+  ];
 }
 
 function CompanyAvatar({ company, size = "md" }) {
@@ -49,8 +81,8 @@ function ComparePage() {
 
   useEffect(() => {
     let mounted = true;
-    getCompanies({ page: 1, size: 100, sortBy: "funding", order: "desc" })
-      .then(({ list = [] } = {}) => { if (mounted) setCompanies(list); })
+    getAllCompanies()
+      .then((list) => { if (mounted) setCompanies(list); })
       .catch((requestError) => {
         if (mounted) setError(requestError.response?.data?.message || "기업 목록을 불러오지 못했습니다. 백엔드와 데이터베이스 실행 상태를 확인해 주세요.");
       })
@@ -114,7 +146,7 @@ function ComparePage() {
       return;
     }
     if (selection.targetCompanyIds.length >= MAX_TARGETS) {
-      setNotice("비교 기업은 최대 5개까지 선택할 수 있습니다.");
+      setNotice(`비교 기업은 최대 ${MAX_TARGETS}개까지 선택할 수 있습니다.`);
       return;
     }
 
