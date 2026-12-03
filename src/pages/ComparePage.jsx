@@ -8,6 +8,7 @@ const MAX_TARGETS = 5;
 const PAGE_SIZE = 5;
 const COMPANY_PAGE_SIZE = 100;
 const STORAGE_KEY = "vms:comparison-selection:v1";
+const RECENT_STORAGE_KEY = "vms:recently-selected-companies:v1";
 
 function getSavedSelection() {
   try {
@@ -28,6 +29,19 @@ function getSavedSelection() {
     };
   } catch {
     return { myCompanyId: null, targetCompanyIds: [] };
+  }
+}
+
+function getSavedRecentCompanyIds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+
+    return [...new Set(saved.map(Number))]
+      .filter((id) => Number.isSafeInteger(id) && id > 0)
+      .slice(0, MAX_TARGETS);
+  } catch {
+    return [];
   }
 }
 
@@ -71,6 +85,7 @@ function ComparePage() {
   const navigate = useNavigate();
   const [companies, setCompanies] = useState([]);
   const [selection, setSelection] = useState(getSavedSelection);
+  const [recentCompanyIds, setRecentCompanyIds] = useState(getSavedRecentCompanyIds);
   const [modalRole, setModalRole] = useState(null);
   const [search, setSearch] = useState("");
   const [modalPage, setModalPage] = useState(1);
@@ -94,9 +109,14 @@ function ComparePage() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
   }, [selection]);
 
+  useEffect(() => {
+    localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentCompanyIds));
+  }, [recentCompanyIds]);
+
   const companiesById = useMemo(() => new Map(companies.map((company) => [company.id, company])), [companies]);
   const myCompany = companiesById.get(selection.myCompanyId);
   const targets = selection.targetCompanyIds.map((id) => companiesById.get(id)).filter(Boolean);
+  const recentCompanies = recentCompanyIds.map((id) => companiesById.get(id)).filter(Boolean);
   const filteredCompanies = companies.filter((company) =>
     `${company.name} ${company.category || ""}`.toLocaleLowerCase("ko-KR").includes(search.trim().toLocaleLowerCase("ko-KR")),
   );
@@ -121,8 +141,16 @@ function ComparePage() {
     setModalPage(1);
   }
 
+  function rememberRecentCompany(companyId) {
+    setRecentCompanyIds((current) => [
+      companyId,
+      ...current.filter((id) => id !== companyId),
+    ].slice(0, MAX_TARGETS));
+  }
+
   function toggleCompany(company) {
     if (modalRole === "my") {
+      rememberRecentCompany(company.id);
       setSelection((current) => ({
         ...current,
         myCompanyId: company.id,
@@ -150,6 +178,7 @@ function ComparePage() {
       return;
     }
 
+    rememberRecentCompany(company.id);
     setSelection((current) => ({ ...current, targetCompanyIds: [...current.targetCompanyIds, company.id] }));
     setNotice("");
   }
@@ -163,6 +192,7 @@ function ComparePage() {
 
   function clearSelection() {
     setSelection({ myCompanyId: null, targetCompanyIds: [] });
+    setRecentCompanyIds([]);
     setNotice("");
   }
 
@@ -275,6 +305,41 @@ function ComparePage() {
                   </ul>
                 ) : <p className="py-4 text-sm text-zinc-500">아직 선택한 기업이 없습니다.</p>}
               </section>
+
+              {recentCompanies.length > 0 && (
+                <section className="mt-5" aria-label="최근 선택 기업">
+                  <h3 className="mb-2 text-base font-semibold">최근 선택 기업 ({recentCompanies.length})</h3>
+                  <ul>
+                    {recentCompanies.map((company) => {
+                      const chosen = modalRole === "my"
+                        ? company.id === selection.myCompanyId
+                        : selection.targetCompanyIds.includes(company.id);
+                      const unavailable = modalRole === "target" && (
+                        company.id === selection.myCompanyId
+                        || (!chosen && selection.targetCompanyIds.length >= MAX_TARGETS)
+                      );
+
+                      return (
+                        <li key={company.id} className="flex min-h-[60px] items-center gap-3">
+                          <CompanyAvatar company={company} size="sm" />
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <p className="truncate text-sm font-medium">{company.name}</p>
+                            <p className="truncate text-xs text-zinc-500">{company.category || "분야 미등록"}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={unavailable}
+                            onClick={() => toggleCompany(company)}
+                            className="h-12 w-[104px] shrink-0 rounded-xl border border-[#ff4b2b] text-sm font-medium text-[#ff4b2b] transition hover:bg-[#ff4b2b]/10 disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            {chosen ? "선택완료" : "선택하기"}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
 
               <section className="mt-5">
                 <h3 className="mb-2 text-base font-semibold">검색 결과 ({filteredCompanies.length})</h3>
