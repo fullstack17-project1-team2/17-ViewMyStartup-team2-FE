@@ -201,8 +201,13 @@ function ComparePage() {
     setSubmitting(true);
     setError("");
     try {
-      const result = await confirmComparison({ myCompanyId: selection.myCompanyId, targetCompanyIds: selection.targetCompanyIds });
-      navigate("/compare/result", { state: { result } });
+      await confirmComparison({ myCompanyId: selection.myCompanyId, targetCompanyIds: selection.targetCompanyIds });
+      navigate("/compare/result", {
+        state: {
+          myCompanyId: selection.myCompanyId,
+          targetCompanyIds: [...selection.targetCompanyIds],
+        },
+      });
     } catch (requestError) {
       setError(requestError.response?.data?.message || "비교 요청에 실패했습니다. 백엔드 실행 상태를 확인해 주세요.");
     } finally {
