@@ -1,0 +1,55 @@
+// STEP 07 UI 검증용 임시 데이터
+// STEP 08 API 연동 완료 후 삭제 예정
+
+const names = [
+  "코드잇",
+  "매스프레소",
+  "뤼이드",
+  "엘리스",
+  "팀스파르타",
+  "코드스테이츠",
+  "블루코드",
+  "씨코드",
+  "에어코드",
+  "밀당PT",
+  "엔코드",
+  "코딧",
+  "딥브레인랩",
+  "헬스웨이브",
+  "핀브릿지",
+  "그린퓨처",
+  "클라우드워크",
+  "마켓브릿지",
+  "뉴럴랩",
+  "세이프넷랩",
+  "제로가드",
+  "에코사이클",
+  "무브링크",
+  "러닝웨이",
+  "머니플로우",
+  "메디링크",
+  "로드테크",
+  "스토리웨이브",
+  "팀플로우",
+  "스킬업랩",
+  "픽앤샵",
+  "크리에이트랩",
+  "테스트 스타트업",
+];
+
+const categories = ["에듀테크", "에듀테크", "AI", "핀테크", "헬스케어"];
+
+export const MOCK_COMPANIES = names.map((name, index) => ({
+  id: index + 1,
+  name,
+  category: categories[index % categories.length],
+  description: `${name}은 혁신적인 기술을 기반으로 새로운 서비스를 제공하는 스타트업입니다.`,
+  funding: String(15000000000 - index * 350000000),
+  revenue: String(5000000000 - index * 120000000),
+  employees: 102 - index * 2,
+  logoUrl: null,
+  myCompareCount: 0,
+  compareCount: 0,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+}));
