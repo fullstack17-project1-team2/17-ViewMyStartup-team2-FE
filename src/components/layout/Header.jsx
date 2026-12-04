@@ -62,11 +62,7 @@ function Header() {
               to={to}
               onClick={closeMenu}
               className={({ isActive }) =>
-                `shrink-0 whitespace-nowrap text-sm transition-colors hover:text-foreground ${
-                  isActive
-                    ? "font-semibold text-foreground"
-                    : "font-normal text-muted-foreground"
-                }`
+                `whitespace-nowrap text-center text-[10px] transition-colors hover:text-white min-[376px]:text-left min-[376px]:text-[clamp(8px,1.9vw,14px)] min-[745px]:text-sm ${isActive ? "font-semibold text-white" : "text-zinc-400"}`
               }
             >
               {label}
