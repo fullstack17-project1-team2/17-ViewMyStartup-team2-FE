@@ -3,6 +3,7 @@ import { getComparisonResult } from "@/api/comparisonResult";
 import CompanyRanking from "@/components/layout/CompanyRanking";
 import ComparisonResult from "@/components/layout/ComparisonResult";
 import InvestmentModal from "@/components/layout/InvestmentModal";
+import SelectedCompany from "@/components/layout/SelectedCompany";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { useLocation, Navigate } from "react-router-dom";
 
@@ -66,6 +67,12 @@ export default function CompareResultPage() {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <SelectedCompany
+        company={comparisonResult?.myCompany}
+        isLoading={isLoading}
+        errorMessage={errorMessage}
+      />
+
       <ComparisonResult
         result={comparisonResult}
         isLoading={isLoading}
