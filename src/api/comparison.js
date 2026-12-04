@@ -1,7 +1,11 @@
 import axiosInstance from "./axiosInstance";
 
-export async function getCompanies(params = {}) {
-  const response = await axiosInstance.get("/companies", { params });
+export async function getCompanies(params = {}, signal) {
+  const response = await axiosInstance.get("/companies", {
+    params,
+    signal,
+  });
+
   return response.data.data;
 }
 
