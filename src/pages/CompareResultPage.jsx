@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { getComparisonResult } from "@/api/comparisonResult";
+import ResultModal from "@/components/common/ResultModal";
 import CompanyRanking from "@/components/layout/CompanyRanking";
 import ComparisonResult from "@/components/layout/ComparisonResult";
 import InvestmentModal from "@/components/layout/InvestmentModal";
 import SelectedCompany from "@/components/layout/SelectedCompany";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { useLocation, Navigate } from "react-router-dom";
+import { useLocation, useNavigate, Navigate } from "react-router-dom";
 
 // 렌더링할 때마다 새 배열이 만들어지지 않도록 컴포넌트 밖에 둡니다.
 const EMPTY_IDS = [];
@@ -20,6 +21,24 @@ export default function CompareResultPage() {
   const [comparisonResult, setComparisonResult] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // 투자 모달과 결과 모달은 형제라서, 열림 상태를 이 페이지에서 관리합니다.
+  const navigate = useNavigate();
+  const [isInvestOpen, setIsInvestOpen] = useState(false);
+  const [isResultOpen, setIsResultOpen] = useState(false);
+  const [investedCompanyId, setInvestedCompanyId] = useState(null);
+
+  function handleInvestSuccess(companyId) {
+    setIsInvestOpen(false);
+    setInvestedCompanyId(companyId);
+    setIsResultOpen(true);
+  }
+
+  // 확인 버튼을 눌렀을 때만 이동합니다. replace라서 지금 페이지 기록을 상세 페이지로 바꿉니다.
+  function handleResultConfirm() {
+    setIsResultOpen(false);
+    navigate(`/companies/${investedCompanyId}`, { replace: true });
+  }
 
   // 렌더링 될 때마다 hook은 같은 순서로 호출 되어야 한다 함
   // 아이디가 없어서 return이 되어버리면 hook이 호출되지 않음
@@ -86,7 +105,7 @@ export default function CompareResultPage() {
 
       <CompanyRanking myCompanyId={myCompanyId} />
 
-      <Dialog>
+      <Dialog open={isInvestOpen} onOpenChange={setIsInvestOpen}>
         <div className="mt-8 flex justify-center min-[745px]:mt-10">
           <DialogTrigger asChild>
             <Button
@@ -97,8 +116,17 @@ export default function CompareResultPage() {
             </Button>
           </DialogTrigger>
         </div>
-        {myCompany && <InvestmentModal company={myCompany} />}
+        {myCompany && (
+          <InvestmentModal company={myCompany} onSuccess={handleInvestSuccess} />
+        )}
       </Dialog>
+
+      <ResultModal
+        open={isResultOpen}
+        message="투자가 완료되었어요!"
+        onConfirm={handleResultConfirm}
+        onOpenChange={setIsResultOpen}
+      />
     </section>
   );
 }

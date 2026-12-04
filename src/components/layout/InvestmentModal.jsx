@@ -88,7 +88,7 @@ function readAmountInput({
   };
 }
 
-export default function InvestmentModal({ company }) {
+export default function InvestmentModal({ company, onSuccess }) {
   const [investorName, setInvestorName] = useState("");
   const [amount, setAmount] = useState("");
   const [comment, setComment] = useState("");
@@ -109,8 +109,6 @@ export default function InvestmentModal({ company }) {
 
   // 등록 요청의 오류는 입력창별 오류와 따로 관리합니다.
   const [submitError, setSubmitError] = useState("");
-  // 등록에 성공하면 취소 버튼을 눌러준 것처럼 모달을 닫습니다.
-  const cancelButtonRef = useRef(null);
 
   // 모달을 닫으면 입력창은 사라지지만 state는 남기 때문에 직접 비웁니다.
   function resetForm() {
@@ -210,9 +208,6 @@ export default function InvestmentModal({ company }) {
         setSubmitError(SUBMIT_UNKNOWN_MESSAGE);
         return;
       }
-
-      // 모달이 닫히면서 resetForm이 실행됩니다.
-      cancelButtonRef.current?.click();
     } catch (error) {
       // 응답이 없거나 서버 오류(5xx)면 저장됐는지 알 수 없습니다.
       const status = error?.response?.status;
@@ -221,7 +216,12 @@ export default function InvestmentModal({ company }) {
           ? SUBMIT_UNKNOWN_MESSAGE
           : SUBMIT_FAILED_MESSAGE,
       );
+      return;
     }
+
+    // 성공 후 처리의 오류가 등록 실패로 표시되지 않도록 try 밖에서 알립니다.
+    // 상위 컴포넌트가 모달을 닫으면 resetForm이 실행됩니다.
+    onSuccess(company.id);
   }
 
   return (
@@ -417,7 +417,6 @@ export default function InvestmentModal({ company }) {
         <div className="flex gap-3">
           <DialogClose asChild>
             <Button
-              ref={cancelButtonRef}
               type="button"
               variant="outline"
               className="h-12 flex-1 rounded-full border-primary text-primary hover:text-primary dark:border-primary"
