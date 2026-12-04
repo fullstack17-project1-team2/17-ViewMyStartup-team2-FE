@@ -216,12 +216,12 @@ function ComparePage() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-60px)] bg-[#111111] px-5 pb-20 pt-20 text-white sm:px-8">
+    <main className="min-h-[calc(100vh-60px)] bg-[#111111] px-4 pb-12 pt-10 text-white sm:px-8 sm:pb-20 sm:pt-20">
       <div className="mx-auto max-w-[1200px]">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <h1 className="text-lg font-semibold sm:text-xl">나의 기업을 선택해 주세요!</h1>
+          <h1 className="text-base font-semibold sm:text-xl">나의 기업을 선택해 주세요!</h1>
           {myCompany && (
-            <button type="button" onClick={clearSelection} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#ff4b2b] px-5 text-sm font-semibold text-white transition hover:bg-[#ff6044]">
+            <button type="button" onClick={clearSelection} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#ff4b2b] px-3 text-xs font-semibold text-white transition hover:bg-[#ff6044] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm">
               <RotateCcw size={17} /> 전체 초기화
             </button>
           )}
@@ -229,13 +229,13 @@ function ComparePage() {
 
         <div className="rounded-[4px] border border-dashed border-white/[0.08] p-[15px]">
           {myCompany ? (
-            <article className="relative flex min-h-[268px] flex-col items-center justify-center gap-3 rounded-[4px] bg-[#202020] px-5 py-8 text-center">
+            <article className="relative flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[4px] bg-[#202020] px-5 py-8 text-center sm:min-h-[268px]">
               <button type="button" onClick={clearSelection} className="absolute right-5 top-5 text-sm text-zinc-500 underline underline-offset-4 transition hover:text-white">선택 취소</button>
               <CompanyAvatar company={myCompany} size="lg" />
               <div><h2 className="text-xl font-semibold">{myCompany.name}</h2><p className="mt-1 text-sm text-zinc-400">{myCompany.category}</p></div>
             </article>
           ) : (
-            <button type="button" onClick={() => openPicker("my")} className="flex min-h-[268px] w-full flex-col items-center justify-center gap-4 rounded-[4px] bg-[#202020] text-white transition hover:bg-[#272727] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400">
+            <button type="button" onClick={() => openPicker("my")} className="flex min-h-[220px] w-full flex-col items-center justify-center gap-4 rounded-[4px] bg-[#202020] text-white transition hover:bg-[#272727] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 sm:min-h-[268px]">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#dedede] text-[#111]"><Plus size={30} strokeWidth={2.5} /></span>
               <span className="text-base font-medium">기업 추가</span>
             </button>
@@ -243,17 +243,17 @@ function ComparePage() {
         </div>
 
         {myCompany && (
-          <section className="mt-8" aria-label="비교 대상 기업 선택">
+          <section className="mt-6 sm:mt-8" aria-label="비교 대상 기업 선택">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold sm:text-lg">어떤 기업이 궁금하세요? <span className="ml-1 text-sm font-medium">(최대 {MAX_TARGETS}개)</span></h2>
-              <button type="button" onClick={() => openPicker("target")} className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#ff4b2b] px-6 text-sm font-medium text-white transition hover:bg-[#ff6044]">
+              <h2 className="text-sm font-semibold sm:text-lg">어떤 기업이 궁금하세요? <span className="ml-1 text-xs font-medium sm:text-sm">(최대 {MAX_TARGETS}개)</span></h2>
+              <button type="button" onClick={() => openPicker("target")} className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-[#ff4b2b] px-4 text-xs font-medium text-white transition hover:bg-[#ff6044] sm:h-10 sm:px-6 sm:text-sm">
                 기업 추가하기
               </button>
             </div>
 
-            <div className="flex min-h-[300px] items-center justify-center rounded-[4px] bg-[#202020] px-4 py-8 sm:px-8">
+            <div className="flex min-h-[220px] items-center justify-center rounded-[4px] bg-[#202020] px-3 py-6 sm:min-h-[300px] sm:px-8 sm:py-8">
               {targets.length ? (
-                <div className="flex w-full flex-wrap justify-center gap-4">
+                <div className="flex w-full flex-wrap justify-center gap-3 sm:gap-4">
                   {targets.map((company) => (
                     <article key={company.id} className="relative flex h-[188px] w-[126px] shrink-0 flex-col items-center rounded-lg bg-[#303030] px-2 pb-4 pt-8 text-center">
                       <button type="button" aria-label={`${company.name} 제거`} onClick={() => removeTarget(company.id)} className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#202020] text-zinc-400 transition hover:bg-[#111111] hover:text-white"><Minus size={13} strokeWidth={2.5} /></button>
@@ -274,7 +274,7 @@ function ComparePage() {
         {error && <p role="alert" className="mt-4 text-center text-sm text-red-300">{error}</p>}
         {!error && loading && <p className="mt-4 text-center text-sm text-zinc-500">기업 목록을 불러오는 중입니다…</p>}
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-5 flex justify-center sm:mt-6">
           <button type="button" disabled={!myCompany || !targets.length || submitting} onClick={compareCompanies} className="h-12 min-w-[184px] rounded-full bg-[#ff4b2b] px-8 text-sm font-semibold text-white transition hover:bg-[#ff6044] disabled:cursor-not-allowed disabled:bg-[#333333] disabled:text-[#777777]">
             {submitting ? "비교 중…" : "기업 비교하기"}
           </button>
@@ -283,19 +283,19 @@ function ComparePage() {
       </div>
 
       {modalRole && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="company-picker-title" className="flex max-h-[calc(100vh-32px)] w-full max-w-[496px] flex-col overflow-hidden rounded-2xl bg-[#202020] shadow-2xl">
-            <header className="flex items-center justify-between px-6 pb-2 pt-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="company-picker-title" className="flex max-h-[calc(100dvh-24px)] w-full max-w-[496px] flex-col overflow-hidden rounded-2xl bg-[#202020] shadow-2xl sm:max-h-[calc(100vh-32px)]">
+            <header className="flex items-center justify-between px-4 pb-2 pt-4 sm:px-6 sm:pt-6">
               <h2 id="company-picker-title" className="text-lg font-bold">{modalRole === "my" ? "나의 기업 선택하기" : "비교할 기업 선택하기"}</h2>
               <button type="button" aria-label="닫기" onClick={closePicker} className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"><X size={20} /></button>
             </header>
 
-            <label className="relative mx-6 mt-3 block shrink-0">
+            <label className="relative mx-4 mt-3 block shrink-0 sm:mx-6">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white" size={17} />
               <input value={search} onChange={(event) => { setSearch(event.target.value); setModalPage(1); }} placeholder="기업명 검색" className="h-12 w-full rounded-xl border border-[#777] bg-transparent pl-11 pr-3 text-sm outline-none placeholder:text-zinc-500 focus:border-white" />
             </label>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2 sm:px-6">
               <section className="mt-5">
                 <h3 className="mb-2 text-base font-semibold">선택한 기업 ({selectedInModal.length})</h3>
                 {selectedInModal.length ? (
@@ -368,7 +368,7 @@ function ComparePage() {
               </section>
             </div>
 
-            <footer className="flex shrink-0 justify-center px-6 pb-6 pt-3">
+            <footer className="flex shrink-0 justify-center px-4 pb-4 pt-3 sm:px-6 sm:pb-6">
               <div className="flex items-center gap-1">
                 <button type="button" aria-label="이전 페이지" disabled={modalPage <= 1} onClick={() => setModalPage((page) => Math.max(1, page - 1))} className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#303030] text-zinc-400 hover:text-white disabled:opacity-30"><ChevronLeft size={17} /></button>
                 {visiblePages.map((page) => (
