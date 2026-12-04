@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCompanyRankings } from "@/api/ranking";
+import CompanyLogo from "@/components/common/CompanyLogo";
 import formatAmount from "@/utils/formatAmount";
 import {
   Select,
@@ -36,36 +37,6 @@ const SORT_OPTIONS = [
   },
 ];
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000"
-).replace(/\/$/, "");
-
-function CompanyLogo({ name, logoUrl }) {
-  const [imgError, setImgError] = useState(false);
-
-  if (logoUrl && !imgError) {
-    // 서버가 "/images/..." 같은 상대 경로를 주면 API 주소를 앞에 붙입니다.
-    const src = logoUrl.startsWith("http")
-      ? logoUrl
-      : `${API_BASE_URL}${logoUrl}`;
-
-    return (
-      <img
-        src={src}
-        alt={`${name} 로고`}
-        onError={() => setImgError(true)}
-        className="h-7 w-7 shrink-0 rounded-full border border-zinc-700 bg-white object-contain"
-      />
-    );
-  }
-
-  return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/15 text-xs font-bold text-violet-300">
-      {name?.slice(0, 1) || "?"}
-    </span>
-  );
-}
-
 export default function CompanyRanking({ myCompanyId }) {
   const [selectedSortKey, setSelectedSortKey] = useState(SORT_OPTIONS[0].key);
   const [rankings, setRankings] = useState(null);
@@ -77,7 +48,7 @@ export default function CompanyRanking({ myCompanyId }) {
     SORT_OPTIONS[0];
 
   useEffect(() => {
-    // ignore가 true가 되면서 이전 요청 처리하지 말라고 함
+    // ignore가 true가 되면서 완료되지 못한 이전 요청 처리하지 못하게 함
     let ignore = false;
 
     async function fetchRankings() {
