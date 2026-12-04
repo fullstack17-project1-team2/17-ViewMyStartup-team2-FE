@@ -4,6 +4,7 @@ import CompanyRanking from "@/components/layout/CompanyRanking";
 import ComparisonResult from "@/components/layout/ComparisonResult";
 import InvestmentModal from "@/components/layout/InvestmentModal";
 import SelectedCompany from "@/components/layout/SelectedCompany";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { useLocation, Navigate } from "react-router-dom";
 
@@ -62,8 +63,12 @@ export default function CompareResultPage() {
     return <Navigate to="/compare" replace />;
   }
 
-  // TODO: 비교 결과 조회 API 연동 시 내 기업 데이터로 교체
-  const myCompany = null;
+  const loadedCompany = comparisonResult?.myCompany;
+  // 조회가 정상적으로 끝났고, 선택한 기업과 ID가 같을 때만 투자할 수 있습니다.
+  const myCompany =
+    !isLoading && !errorMessage && loadedCompany?.id === myCompanyId
+      ? loadedCompany
+      : null;
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -82,12 +87,16 @@ export default function CompareResultPage() {
       <CompanyRanking myCompanyId={myCompanyId} />
 
       <Dialog>
-        <DialogTrigger
-          disabled={!myCompany}
-          className="rounded-lg bg-orange-500 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          나의 기업에 투자하기
-        </DialogTrigger>
+        <div className="mt-8 flex justify-center min-[745px]:mt-10">
+          <DialogTrigger asChild>
+            <Button
+              disabled={!myCompany}
+              className="h-12 w-full rounded-full px-8 font-semibold min-[376px]:w-auto min-[376px]:min-w-48"
+            >
+              나의 기업에 투자하기
+            </Button>
+          </DialogTrigger>
+        </div>
         {myCompany && <InvestmentModal company={myCompany} />}
       </Dialog>
     </section>
