@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { postInvestment } from "@/api/investment";
 import CompanyLogo from "@/components/common/CompanyLogo";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +14,10 @@ import useInvestmentValidation from "../../hooks/usePostInvestorValidation";
 const INPUT_CLASS =
   "w-full rounded-xl border border-input bg-transparent px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-destructive/40 sm:text-sm";
 const ERROR_CLASS = "text-xs text-destructive";
+const SUBMIT_FAILED_MESSAGE =
+  "투자 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+const SUBMIT_UNKNOWN_MESSAGE =
+  "투자 등록 결과를 확인하지 못했습니다. 투자 내역을 확인해 주세요.";
 
 // 1,000 단위 쉼표가 정확하게 찍힌 형식입니다.
 const COMMA_AMOUNT_PATTERN = /^[0-9]{1,3}(,[0-9]{3})+$/;
@@ -34,7 +39,14 @@ function formatAmount(value) {
 // 화면의 금액을 검증에 쓸 값(raw)으로 바꿉니다.
 // 자동으로 붙인 쉼표만 제거하고, 사용자가 입력한 문자는 그대로 둡니다.
 // rawBeforeCaret은 커서 위치를 다시 잡기 위해 커서 앞부분을 담습니다.
-function readAmountInput({ value, caret, inputType, data, previous, pasteStart }) {
+function readAmountInput({
+  value,
+  caret,
+  inputType,
+  data,
+  previous,
+  pasteStart,
+}) {
   const isPaste = inputType === "insertFromPaste";
 
   // 칸 전체를 올바른 쉼표 형식으로 붙여넣은 경우만 쉼표를 제거합니다.
@@ -95,6 +107,11 @@ export default function InvestmentModal({ company }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 
+  // 등록 요청의 오류는 입력창별 오류와 따로 관리합니다.
+  const [submitError, setSubmitError] = useState("");
+  // 등록에 성공하면 취소 버튼을 눌러준 것처럼 모달을 닫습니다.
+  const cancelButtonRef = useRef(null);
+
   // 모달을 닫으면 입력창은 사라지지만 state는 남기 때문에 직접 비웁니다.
   function resetForm() {
     setInvestorName("");
@@ -105,6 +122,7 @@ export default function InvestmentModal({ company }) {
     setTouched({});
     setShowPassword(false);
     setShowPasswordConfirm(false);
+    setSubmitError("");
   }
 
   const { errors, validate } = useInvestmentValidation(
@@ -165,6 +183,47 @@ export default function InvestmentModal({ company }) {
     updateAmount({ input: e.target, inputType, data, previous: amount });
   }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!validate()) return;
+
+    setSubmitError("");
+
+    try {
+      const result = await postInvestment(company.id, {
+        investorName: investorName.trim(),
+        amount,
+        comment: comment.trim(),
+        password,
+        passwordConfirm,
+      });
+
+      // 201 응답에 생성된 투자 기록의 id까지 있어야 성공으로 봅니다.
+      const investmentId = result.data?.id;
+      const isCreated =
+        result.status === 201 &&
+        result.success === true &&
+        Number.isInteger(investmentId) &&
+        investmentId >= 1;
+
+      if (!isCreated) {
+        setSubmitError(SUBMIT_UNKNOWN_MESSAGE);
+        return;
+      }
+
+      // 모달이 닫히면서 resetForm이 실행됩니다.
+      cancelButtonRef.current?.click();
+    } catch (error) {
+      // 응답이 없거나 서버 오류(5xx)면 저장됐는지 알 수 없습니다.
+      const status = error?.response?.status;
+      setSubmitError(
+        !status || status >= 500
+          ? SUBMIT_UNKNOWN_MESSAGE
+          : SUBMIT_FAILED_MESSAGE,
+      );
+    }
+  }
+
   return (
     <DialogContent
       className="investment-modal flex max-h-[calc(100dvh-2rem)] flex-col p-4 sm:max-w-[496px] sm:p-5"
@@ -172,11 +231,7 @@ export default function InvestmentModal({ company }) {
       // 취소, X, ESC 등 어떤 방법으로 닫아도 실행됩니다.
       onCloseAutoFocus={resetForm}
     >
-      <form
-        className="flex min-h-0 flex-col gap-4"
-        // 실제 투자 등록은 다음 단계에서 만들기 때문에 지금은 새로고침만 막습니다.
-        onSubmit={(event) => event.preventDefault()}
-      >
+      <form className="flex min-h-0 flex-col gap-4" onSubmit={handleSubmit}>
         <div className="investment-modal__header pr-8">
           <DialogTitle className="text-lg font-bold">
             기업에 투자하기
@@ -297,7 +352,9 @@ export default function InvestmentModal({ company }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 표시"}
+                  aria-label={
+                    showPassword ? "비밀번호 숨기기" : "비밀번호 표시"
+                  }
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff /> : <Eye />}
@@ -351,9 +408,16 @@ export default function InvestmentModal({ company }) {
           </div>
         </div>
 
+        {submitError && (
+          <p role="alert" className={`${ERROR_CLASS} text-center`}>
+            {submitError}
+          </p>
+        )}
+
         <div className="flex gap-3">
           <DialogClose asChild>
             <Button
+              ref={cancelButtonRef}
               type="button"
               variant="outline"
               className="h-12 flex-1 rounded-full border-primary text-primary hover:text-primary dark:border-primary"
@@ -361,7 +425,6 @@ export default function InvestmentModal({ company }) {
               취소
             </Button>
           </DialogClose>
-          {/* 모든 입력값이 검증을 통과해야 활성화됩니다. 실제 등록은 다음 단계에서 만듭니다. */}
           <Button
             type="submit"
             disabled={!validate()}
