@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import CompanyLogo from "@/components/common/CompanyLogo";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,70 @@ import useInvestmentValidation from "../../hooks/usePostInvestorValidation";
 
 // 여러 입력창에 똑같이 적용하는 스타일입니다.
 const INPUT_CLASS =
-  "w-full rounded-xl border border-input bg-transparent px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm";
+  "w-full rounded-xl border border-input bg-transparent px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-destructive/40 sm:text-sm";
 const ERROR_CLASS = "text-xs text-destructive";
+
+// 1,000 단위 쉼표가 정확하게 찍힌 형식입니다.
+const COMMA_AMOUNT_PATTERN = /^[0-9]{1,3}(,[0-9]{3})+$/;
+
+function isDigits(value) {
+  return /^[0-9]+$/.test(value);
+}
+
+function removeCommas(value) {
+  return value.replaceAll(",", "");
+}
+
+// 숫자만 있는 값에만 화면 표시용 쉼표를 붙입니다. 큰 금액도 정확하도록 문자열로 처리합니다.
+function formatAmount(value) {
+  if (!isDigits(value)) return value;
+  return value.replace(/\B(?=([0-9]{3})+$)/g, ",");
+}
+
+// 화면의 금액을 검증에 쓸 값(raw)으로 바꿉니다.
+// 자동으로 붙인 쉼표만 제거하고, 사용자가 입력한 문자는 그대로 둡니다.
+// rawBeforeCaret은 커서 위치를 다시 잡기 위해 커서 앞부분을 담습니다.
+function readAmountInput({ value, caret, inputType, data, previous, pasteStart }) {
+  const isPaste = inputType === "insertFromPaste";
+
+  // 칸 전체를 올바른 쉼표 형식으로 붙여넣은 경우만 쉼표를 제거합니다.
+  if (
+    isPaste &&
+    pasteStart === 0 &&
+    caret === value.length &&
+    COMMA_AMOUNT_PATTERN.test(value)
+  ) {
+    const raw = removeCommas(value);
+    return { raw, rawBeforeCaret: raw };
+  }
+
+  const asTyped = { raw: value, rawBeforeCaret: value.slice(0, caret) };
+
+  // 이전 값에 자동 쉼표가 없었다면 화면의 값이 사용자가 입력한 값입니다.
+  if (!isDigits(previous)) return asTyped;
+
+  // 지우기만 했다면 화면에 남은 쉼표는 모두 자동 쉼표입니다.
+  if (inputType.startsWith("delete")) {
+    return {
+      raw: removeCommas(value),
+      rawBeforeCaret: removeCommas(value.slice(0, caret)),
+    };
+  }
+
+  // 새로 넣은 부분이 어디부터인지 찾습니다.
+  let start = null;
+  if (isPaste) start = pasteStart;
+  else if (typeof data === "string") start = caret - data.length;
+  if (start === null) return asTyped;
+
+  const rawBeforeCaret =
+    removeCommas(value.slice(0, start)) + value.slice(start, caret);
+
+  return {
+    raw: rawBeforeCaret + removeCommas(value.slice(caret)),
+    rawBeforeCaret,
+  };
+}
 
 export default function InvestmentModal({ company }) {
   const [investorName, setInvestorName] = useState("");
@@ -21,7 +83,13 @@ export default function InvestmentModal({ company }) {
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
 
-  const [submitted, setSubmitted] = useState(false);
+  // 값을 한 번이라도 바꾼 입력창을 기억합니다.
+  const [touched, setTouched] = useState({});
+
+  // 붙여넣기가 시작된 위치를 잠시 기억합니다.
+  const pasteStartRef = useRef(null);
+  // 한글 조합을 시작하기 전의 금액을 잠시 기억합니다.
+  const beforeCompositionRef = useRef("");
 
   // 비밀번호 보기 상태는 입력창마다 따로 관리합니다.
   const [showPassword, setShowPassword] = useState(false);
@@ -34,12 +102,12 @@ export default function InvestmentModal({ company }) {
     setComment("");
     setPassword("");
     setPasswordConfirm("");
-    setSubmitted(false);
+    setTouched({});
     setShowPassword(false);
     setShowPasswordConfirm(false);
   }
 
-  const { errors } = useInvestmentValidation(
+  const { errors, validate } = useInvestmentValidation(
     investorName,
     amount,
     comment,
@@ -47,13 +115,55 @@ export default function InvestmentModal({ company }) {
     passwordConfirm,
   );
 
-  const isFilled = [
-    investorName,
-    amount,
-    comment,
-    password,
-    passwordConfirm,
-  ].every((value) => value.trim() !== "");
+  // 값을 입력창에 저장하면서 '바꾼 적 있음'도 함께 표시합니다.
+  function changeValue(name, setValue, value) {
+    setValue(value);
+    setTouched((prev) => ({ ...prev, [name]: true }));
+  }
+
+  // 바꾼 적 있는 입력창의 오류만 보여줍니다.
+  function getShownError(name) {
+    return touched[name] ? errors[name] : "";
+  }
+
+  function updateAmount({ input, inputType, data, previous }) {
+    const { raw, rawBeforeCaret } = readAmountInput({
+      value: input.value,
+      caret: input.selectionStart,
+      inputType,
+      data,
+      previous,
+      pasteStart: pasteStartRef.current,
+    });
+
+    const display = formatAmount(raw);
+
+    // 쉼표가 늘거나 줄어도 커서가 같은 숫자 뒤에 남도록 위치를 계산합니다.
+    let caret = rawBeforeCaret.length;
+    if (isDigits(raw)) {
+      caret = 0;
+      for (let count = 0; count < rawBeforeCaret.length; caret++) {
+        if (display[caret] !== ",") count++;
+      }
+      // Delete 키로 쉼표를 지우려 하면 쉼표 뒤로 넘어가 다음 숫자를 지울 수 있게 합니다.
+      if (inputType.endsWith("Forward") && display[caret] === ",") caret++;
+    }
+
+    input.value = display;
+    input.setSelectionRange(caret, caret);
+    changeValue("amount", setAmount, raw);
+  }
+
+  function handleAmountChange(e) {
+    // 한글을 조합하는 중에 값을 고치면 글자가 중복되므로, 조합이 끝난 뒤에 정리합니다.
+    if (e.nativeEvent.isComposing) {
+      changeValue("amount", setAmount, e.target.value);
+      return;
+    }
+
+    const { inputType = "", data } = e.nativeEvent;
+    updateAmount({ input: e.target, inputType, data, previous: amount });
+  }
 
   return (
     <DialogContent
@@ -64,10 +174,8 @@ export default function InvestmentModal({ company }) {
     >
       <form
         className="flex min-h-0 flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(true);
-        }}
+        // 실제 투자 등록은 다음 단계에서 만들기 때문에 지금은 새로고침만 막습니다.
+        onSubmit={(event) => event.preventDefault()}
       >
         <div className="investment-modal__header pr-8">
           <DialogTitle className="text-lg font-bold">
@@ -105,10 +213,14 @@ export default function InvestmentModal({ company }) {
               type="text"
               placeholder="투자자 이름을 입력해 주세요"
               className={`${INPUT_CLASS} h-11`}
-              onChange={(e) => setInvestorName(e.target.value)}
+              value={investorName}
+              aria-invalid={Boolean(getShownError("investorName"))}
+              onChange={(e) =>
+                changeValue("investorName", setInvestorName, e.target.value)
+              }
             />
-            {errors.investorName && (
-              <p className={ERROR_CLASS}>{errors.investorName}</p>
+            {getShownError("investorName") && (
+              <p className={ERROR_CLASS}>{getShownError("investorName")}</p>
             )}
           </div>
 
@@ -118,12 +230,31 @@ export default function InvestmentModal({ company }) {
             </label>
             <input
               id="investment-amount"
-              type="number"
+              type="text"
+              inputMode="numeric"
               placeholder="투자 금액을 입력해 주세요"
               className={`${INPUT_CLASS} h-11`}
-              onChange={(e) => setAmount(e.target.value)}
+              value={formatAmount(amount)}
+              aria-invalid={Boolean(getShownError("amount"))}
+              onPaste={(e) => {
+                pasteStartRef.current = e.currentTarget.selectionStart;
+              }}
+              onChange={handleAmountChange}
+              onCompositionStart={() => {
+                beforeCompositionRef.current = amount;
+              }}
+              onCompositionEnd={(e) =>
+                updateAmount({
+                  input: e.currentTarget,
+                  inputType: "insertCompositionText",
+                  data: e.data,
+                  previous: beforeCompositionRef.current,
+                })
+              }
             />
-            {errors.amount && <p className={ERROR_CLASS}>{errors.amount}</p>}
+            {getShownError("amount") && (
+              <p className={ERROR_CLASS}>{getShownError("amount")}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -134,9 +265,15 @@ export default function InvestmentModal({ company }) {
               id="investment-comment"
               placeholder="투자에 대한 코멘트를 입력해 주세요"
               className={`${INPUT_CLASS} min-h-24 shrink-0 resize-none py-3`}
-              onChange={(e) => setComment(e.target.value)}
+              value={comment}
+              aria-invalid={Boolean(getShownError("comment"))}
+              onChange={(e) =>
+                changeValue("comment", setComment, e.target.value)
+              }
             ></textarea>
-            {errors.comment && <p className={ERROR_CLASS}>{errors.comment}</p>}
+            {getShownError("comment") && (
+              <p className={ERROR_CLASS}>{getShownError("comment")}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -149,7 +286,11 @@ export default function InvestmentModal({ company }) {
                 type={showPassword ? "text" : "password"}
                 placeholder="비밀번호를 입력해주세요"
                 className={`${INPUT_CLASS} h-11 pr-12`}
-                onChange={(e) => setPassword(e.target.value)}
+                value={password}
+                aria-invalid={Boolean(getShownError("password"))}
+                onChange={(e) =>
+                  changeValue("password", setPassword, e.target.value)
+                }
               />
               <div className="absolute inset-y-0 right-2 flex items-center">
                 <Button
@@ -163,8 +304,8 @@ export default function InvestmentModal({ company }) {
                 </Button>
               </div>
             </div>
-            {errors.password && (
-              <p className={ERROR_CLASS}>{errors.password}</p>
+            {getShownError("password") && (
+              <p className={ERROR_CLASS}>{getShownError("password")}</p>
             )}
           </div>
 
@@ -178,7 +319,15 @@ export default function InvestmentModal({ company }) {
                 type={showPasswordConfirm ? "text" : "password"}
                 placeholder="비밀번호를 다시 한 번 입력해주세요"
                 className={`${INPUT_CLASS} h-11 pr-12`}
-                onChange={(e) => setPasswordConfirm(e.target.value)}
+                value={passwordConfirm}
+                aria-invalid={Boolean(getShownError("passwordConfirm"))}
+                onChange={(e) =>
+                  changeValue(
+                    "passwordConfirm",
+                    setPasswordConfirm,
+                    e.target.value,
+                  )
+                }
               />
               <div className="absolute inset-y-0 right-2 flex items-center">
                 <Button
@@ -196,8 +345,8 @@ export default function InvestmentModal({ company }) {
                 </Button>
               </div>
             </div>
-            {errors.passwordConfirm && (
-              <p className={ERROR_CLASS}>{errors.passwordConfirm}</p>
+            {getShownError("passwordConfirm") && (
+              <p className={ERROR_CLASS}>{getShownError("passwordConfirm")}</p>
             )}
           </div>
         </div>
@@ -212,8 +361,12 @@ export default function InvestmentModal({ company }) {
               취소
             </Button>
           </DialogClose>
-          {/* 투자 등록 기능을 만들기 전까지 항상 비활성화합니다. */}
-          <Button type="submit" disabled className="h-12 flex-1 rounded-full">
+          {/* 모든 입력값이 검증을 통과해야 활성화됩니다. 실제 등록은 다음 단계에서 만듭니다. */}
+          <Button
+            type="submit"
+            disabled={!validate()}
+            className="h-12 flex-1 rounded-full"
+          >
             투자하기
           </Button>
         </div>
