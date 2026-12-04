@@ -10,22 +10,25 @@ export default function CompanyLogo({
   logoUrl,
   sizeClassName = "h-7 w-7",
 }) {
-  const [imgError, setImgError] = useState(false);
+  const [errorSrc, setErrorSrc] = useState("");
 
-  if (logoUrl && !imgError) {
+  if (logoUrl) {
     // 서버가 "/images/..." 같은 상대 경로를 주면 API 주소를 앞에 붙입니다.
     const src = logoUrl.startsWith("http")
       ? logoUrl
-      : `${API_BASE_URL}${logoUrl}`;
+      : `${API_BASE_URL}/${logoUrl.replace(/^\//, "")}`;
 
-    return (
-      <img
-        src={src}
-        alt={`${name} 로고`}
-        onError={() => setImgError(true)}
-        className={`${sizeClassName} shrink-0 rounded-full border border-zinc-700 bg-white object-contain`}
-      />
-    );
+    // 불러오기에 실패한 주소가 아닐 때만 이미지를 보여줍니다.
+    if (src !== errorSrc) {
+      return (
+        <img
+          src={src}
+          alt={`${name} 로고`}
+          onError={() => setErrorSrc(src)}
+          className={`${sizeClassName} shrink-0 rounded-full border border-zinc-700 bg-white object-contain`}
+        />
+      );
+    }
   }
 
   return (
