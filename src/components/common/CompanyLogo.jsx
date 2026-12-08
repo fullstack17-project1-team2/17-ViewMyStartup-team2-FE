@@ -1,41 +1,47 @@
 import { useState } from "react";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000"
-).replace(/\/$/, "");
+import DefaultCompanyLogo from "./DefaultCompanyLogo";
 
-// sizeClassName으로 로고 크기를 바꿀 수 있습니다. 생략하면 28px(h-7 w-7)입니다.
-export default function CompanyLogo({
-  name,
-  logoUrl,
-  sizeClassName = "h-7 w-7",
-}) {
-  const [errorSrc, setErrorSrc] = useState("");
-
-  if (logoUrl) {
-    // 서버가 "/images/..." 같은 상대 경로를 주면 API 주소를 앞에 붙입니다.
-    const src = logoUrl.startsWith("http")
-      ? logoUrl
-      : `${API_BASE_URL}/${logoUrl.replace(/^\//, "")}`;
-
-    // 불러오기에 실패한 주소가 아닐 때만 이미지를 보여줍니다.
-    if (src !== errorSrc) {
-      return (
-        <img
-          src={src}
-          alt={`${name} 로고`}
-          onError={() => setErrorSrc(src)}
-          className={`${sizeClassName} shrink-0 rounded-full border border-zinc-700 bg-white object-contain`}
-        />
-      );
-    }
+// 1. 기업 이미지 주소 처리
+function getLogoUrl(logoUrl) {
+  if (!logoUrl) {
+    return null;
   }
 
+  // 외부 이미지 주소
+  if (/^https?:\/\//i.test(logoUrl)) {
+    return logoUrl;
+  }
+
+  // Backend 이미지 주소
+  const baseUrl = (
+    import.meta.env.VITE_API_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
+
+  return `${baseUrl}/${logoUrl.replace(/^\/+/, "")}`;
+}
+
+function CompanyLogo({ logoUrl, name, sizeClassName = "size-10" }) {
+  // 2. 이미지 로딩 실패 주소 관리
+  const [failedUrl, setFailedUrl] = useState(null);
+
+  const imageUrl = getLogoUrl(logoUrl);
+
+  // 3. 이미지가 없거나 로딩에 실패한 경우
+  if (!imageUrl || failedUrl === imageUrl) {
+    return <DefaultCompanyLogo className={`${sizeClassName} shrink-0`} />;
+  }
+
+  // 4. 정상적인 기업 이미지
   return (
-    <span
-      className={`${sizeClassName} flex shrink-0 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/15 text-xs font-bold text-violet-300`}
-    >
-      {name?.slice(0, 1) || "?"}
-    </span>
+    <img
+      src={imageUrl}
+      alt={`${name} 로고`}
+      loading="lazy"
+      className={`${sizeClassName} shrink-0 rounded-full bg-secondary object-cover`}
+      onError={() => setFailedUrl(imageUrl)}
+    />
   );
 }
+
+export default CompanyLogo;
