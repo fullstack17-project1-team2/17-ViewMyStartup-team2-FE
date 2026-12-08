@@ -162,11 +162,11 @@ function ComparisonStatusPage() {
         )}
 
         {/* 2번 & 3번: 타이틀과 간격 확보, 헤더 가로 정렬, 로고 + 기업명 */}
-        <div className="overflow-x-auto rounded-sm">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead>
               <tr className="bg-[#2E2E2E] text-xs font-semibold text-zinc-300">
-                <th className="w-20 px-4 py-3.5 text-left align-middle">
+                <th className="rounded-l-sm w-20 px-4 py-3.5 text-left align-middle">
                   순위
                 </th>
                 <th className="w-48 px-4 py-3.5 text-center align-middle">
@@ -181,7 +181,7 @@ function ComparisonStatusPage() {
                 <th className="w-36 px-4 py-3.5 text-right align-middle">
                   나의 기업 선택 횟수
                 </th>
-                <th className="w-36 px-4 py-3.5 text-right align-middle">
+                <th className="rounded-r-sm w-36 px-4 py-3.5 text-right align-middle">
                   비교 기업 선택 횟수
                 </th>
               </tr>
