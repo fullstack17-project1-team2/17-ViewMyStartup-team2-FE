@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
-import CompanyLogo from "./CompanyLogo";
-import { formatCurrency } from "../../utils/formatCurrency";
+import CompanyLogo from "@/components/common/CompanyLogo";
+import formatAmount from "@/utils/formatAmount";
 
 function CompanyTable({ companies, page, pageSize }) {
   return (
@@ -94,12 +94,12 @@ function CompanyTable({ companies, page, pageSize }) {
 
               {/* 3-5. 누적 투자 금액 */}
               <td className="px-2 text-center whitespace-nowrap">
-                {formatCurrency(company.funding)}
+                {formatAmount(company.funding)}
               </td>
 
               {/* 3-6. 매출액 */}
               <td className="px-2 text-center whitespace-nowrap">
-                {formatCurrency(company.revenue)}
+                {formatAmount(company.revenue)}
               </td>
 
               {/* 3-7. 고용 인원 */}

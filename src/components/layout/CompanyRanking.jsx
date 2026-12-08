@@ -181,6 +181,7 @@ export default function CompanyRanking({ myCompanyId }) {
                       <CompanyLogo
                         name={company.name}
                         logoUrl={company.logoUrl}
+                        sizeClassName="h-7 w-7"
                       />
                       <span className="truncate">{company.name}</span>
                     </div>
