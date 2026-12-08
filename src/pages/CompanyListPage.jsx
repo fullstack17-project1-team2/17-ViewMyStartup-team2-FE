@@ -74,7 +74,7 @@ function CompanyListPage() {
       ) : companies.length === 0 ? (
         <ListState type="empty" />
       ) : (
-        <CompanyTable companies={companies} page={page} pageSize={PAGE_SIZE} />
+        <CompanyTable companies={companies} />
       )}
 
       {/* 10. 페이지네이션 */}

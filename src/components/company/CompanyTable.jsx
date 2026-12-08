@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import CompanyLogo from "@/components/common/CompanyLogo";
 import formatAmount from "@/utils/formatAmount";
 
-function CompanyTable({ companies, page, pageSize }) {
+function CompanyTable({ companies }) {
   return (
     <div
       role="region"
@@ -56,15 +56,13 @@ function CompanyTable({ companies, page, pageSize }) {
             <td colSpan={7} />
           </tr>
 
-          {companies.map((company, index) => (
+          {companies.map((company) => (
             <tr
               key={company.id}
               className="h-16 transition-colors hover:bg-secondary [&>td]:border-b [&>td]:border-border"
             >
               {/* 3-1. 순위 */}
-              <td className="text-center">
-                {(page - 1) * pageSize + index + 1}위
-              </td>
+              <td className="text-center">{company.rank}위</td>
 
               {/* 3-2. 기업 이미지 및 기업명 */}
               <td className="px-3">
