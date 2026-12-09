@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,19 @@ import {
 import { formatDateTime } from "@/lib/boardValidation";
 
 // 자유게시판 상세 페이지: 게시글 + 댓글 + 모달 6종
+const COMMENT_PAGE_SIZE = 5;
+
 function PostDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
+  const [commentTotalCount, setCommentTotalCount] = useState(0);
+  const [commentPage, setCommentPage] = useState(1);
+  const [isLoadingMoreComments, setIsLoadingMoreComments] = useState(false);
   const [commentError, setCommentError] = useState("");
+  const commentRequestVersion = useRef(0);
   const [status, setStatus] = useState("loading"); // loading | done | error | notfound
 
   // 지금 열려 있는 모달: { type, target?, key }
@@ -35,16 +41,24 @@ function PostDetailPage() {
   // 게시글은 처음 한 번만 불러옵니다. (불러올 때마다 조회수가 오르기 때문)
   useEffect(() => {
     let ignore = false;
+    commentRequestVersion.current += 1;
     setStatus("loading");
+    setComments([]);
+    setCommentTotalCount(0);
+    setCommentPage(1);
+    setIsLoadingMoreComments(false);
+    setCommentError("");
     (async () => {
       try {
         const [postResult, commentResult] = await Promise.all([
           getPost(id),
-          getComments(id),
+          getComments(id, { page: 1, size: COMMENT_PAGE_SIZE }),
         ]);
         if (ignore) return;
         setPost(postResult);
         setComments(commentResult.list);
+        setCommentTotalCount(commentResult.totalCount);
+        setCommentPage(1);
         setStatus("done");
       } catch (error) {
         if (ignore) return;
@@ -53,19 +67,58 @@ function PostDetailPage() {
     })();
     return () => {
       ignore = true;
+      commentRequestVersion.current += 1;
     };
   }, [id]);
 
   // 댓글만 다시 불러오기
   const reloadComments = useCallback(async () => {
+    const requestVersion = ++commentRequestVersion.current;
+    setIsLoadingMoreComments(false);
     try {
-      const result = await getComments(id);
+      const result = await getComments(id, { page: 1, size: COMMENT_PAGE_SIZE });
+      if (requestVersion !== commentRequestVersion.current) return;
       setComments(result.list);
+      setCommentTotalCount(result.totalCount);
+      setCommentPage(1);
       setCommentError("");
     } catch {
-      setCommentError("댓글을 새로 불러오지 못했습니다.");
+      if (requestVersion === commentRequestVersion.current) {
+        setCommentError("댓글을 새로 불러오지 못했습니다.");
+      }
     }
   }, [id]);
+
+  const handleLoadMoreComments = async () => {
+    if (isLoadingMoreComments || comments.length >= commentTotalCount) return;
+
+    const nextPage = commentPage + 1;
+    const requestVersion = commentRequestVersion.current;
+    setIsLoadingMoreComments(true);
+    setCommentError("");
+
+    try {
+      const result = await getComments(id, {
+        page: nextPage,
+        size: COMMENT_PAGE_SIZE,
+      });
+      if (requestVersion !== commentRequestVersion.current) return;
+      setComments((current) => {
+        const loadedIds = new Set(current.map((comment) => comment.id));
+        return [...current, ...result.list.filter((comment) => !loadedIds.has(comment.id))];
+      });
+      setCommentTotalCount(result.totalCount);
+      setCommentPage(nextPage);
+    } catch {
+      if (requestVersion === commentRequestVersion.current) {
+        setCommentError("댓글을 더 불러오지 못했습니다.");
+      }
+    } finally {
+      if (requestVersion === commentRequestVersion.current) {
+        setIsLoadingMoreComments(false);
+      }
+    }
+  };
 
   if (status === "loading") {
     return (
@@ -132,7 +185,7 @@ function PostDetailPage() {
       {/* 댓글 카드 */}
       <section aria-label="댓글" className="mt-5 rounded-2xl border border-border bg-card px-5 py-5 md:px-8">
         <h2 className="border-b border-border pb-3 text-lg font-bold">
-          댓글 {comments.length}개
+          댓글 {commentTotalCount}개
         </h2>
 
         {commentError && (
@@ -141,7 +194,7 @@ function PostDetailPage() {
           </p>
         )}
 
-        {comments.length === 0 ? (
+        {commentTotalCount === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
             첫 댓글을 남겨 보세요.
           </p>
@@ -172,6 +225,19 @@ function PostDetailPage() {
               </li>
             ))}
           </ul>
+        )}
+
+        {comments.length < commentTotalCount && (
+          <div className="mt-4 flex justify-center">
+            <Button
+              variant="outline"
+              onClick={handleLoadMoreComments}
+              disabled={isLoadingMoreComments}
+              className="h-10 rounded-lg px-5"
+            >
+              {isLoadingMoreComments ? "불러오는 중..." : "댓글 더보기"}
+            </Button>
+          </div>
         )}
 
         <div className="mt-4 flex justify-end">

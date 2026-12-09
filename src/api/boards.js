@@ -23,7 +23,7 @@ export async function deletePost(postId, password) {
   return dataOf(await axiosInstance.delete(`/posts/${postId}`, { data: { password } }));
 }
 
-export async function getComments(postId, params = { page: 1, size: 100 }) {
+export async function getComments(postId, params = { page: 1, size: 5 }) {
   const result = dataOf(await axiosInstance.get(`/posts/${postId}/comments`, { params }));
   return result;
 }
