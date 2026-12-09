@@ -21,7 +21,7 @@ import PostFormModal from "../components/board/PostFormModal";
 import { getPosts } from "../api/post";
 
 const DEFAULT_PAGE = 1;
-const DEFAULT_SIZE = 7;
+const DEFAULT_SIZE = 10;
 const MAX_SIZE = 100;
 const MAX_SKIP = 2147483647;
 const QUERY_KEYS = ["page", "size", "keyword", "sortBy", "order"];
