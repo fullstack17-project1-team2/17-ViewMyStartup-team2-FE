@@ -18,6 +18,7 @@ function PostListToolbar({
   onClearSearch,
   sort,
   onSortChange,
+  onCreatePost,
   showControls,
 }) {
   return (
@@ -95,8 +96,7 @@ function PostListToolbar({
             </SelectContent>
           </Select>
 
-          {/* 2-3. 작성 버튼 (등록 모달 구현 후 연결 예정) */}
-          <Button type="button" className="h-12 px-5 text-white">
+          <Button type="button" onClick={onCreatePost} className="h-12 px-5 text-white">
             게시글 작성하기
           </Button>
         </div>
