@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 
-import CompanyLogo from "./CompanyLogo";
-import { formatCurrency } from "../../utils/formatCurrency";
+import CompanyLogo from "@/components/common/CompanyLogo";
+import formatAmount from "@/utils/formatAmount";
 
-function CompanyTable({ companies, page, pageSize }) {
+function CompanyTable({ companies }) {
   return (
     <div
       role="region"
@@ -56,15 +56,13 @@ function CompanyTable({ companies, page, pageSize }) {
             <td colSpan={7} />
           </tr>
 
-          {companies.map((company, index) => (
+          {companies.map((company) => (
             <tr
               key={company.id}
               className="h-16 transition-colors hover:bg-secondary [&>td]:border-b [&>td]:border-border"
             >
               {/* 3-1. 순위 */}
-              <td className="text-center">
-                {(page - 1) * pageSize + index + 1}위
-              </td>
+              <td className="text-center">{company.rank}위</td>
 
               {/* 3-2. 기업 이미지 및 기업명 */}
               <td className="px-3">
@@ -94,12 +92,12 @@ function CompanyTable({ companies, page, pageSize }) {
 
               {/* 3-5. 누적 투자 금액 */}
               <td className="px-2 text-center whitespace-nowrap">
-                {formatCurrency(company.funding)}
+                {formatAmount(company.funding)}
               </td>
 
               {/* 3-6. 매출액 */}
               <td className="px-2 text-center whitespace-nowrap">
-                {formatCurrency(company.revenue)}
+                {formatAmount(company.revenue)}
               </td>
 
               {/* 3-7. 고용 인원 */}
