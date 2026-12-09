@@ -10,6 +10,8 @@ import { getCompanyDetail, getCompanyInvestments } from "../api/investment";
 import InvestmentModalEdit from "../components/layout/InvestmentModalEdit";
 import InvestmentModalDelete from "../components/layout/InvestmentModalDelete";
 import { Button } from "../components/ui/button";
+import InvestmentModal from "../components/layout/InvestmentModal";
+import { Dialog, DialogTrigger } from "../components/ui/dialog";
 
 const PAGE_SIZE = 5;
 
@@ -30,12 +32,15 @@ export default function CompanyDetailPage() {
   const [company, setCompany] = useState(null);
   const [investments, setInvestments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalVirtualInvestment, setTotalVirtualInvestment] = useState("0");
+
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
   const [editingTarget, setEditingTarget] = useState(null);
   const [deletingTarget, setDeletingTarget] = useState(null);
+  const [isInvestOpen, setIsInvestOpen] = useState(false);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -60,6 +65,7 @@ export default function CompanyDetailPage() {
         Array.isArray(investmentData?.list) ? investmentData.list : [],
       );
       setTotalCount(Number(investmentData?.totalCount ?? 0));
+      setTotalVirtualInvestment(investmentData?.totalVirtualInvestment ?? "0");
     } catch (error) {
       setErrorMsg(
         error?.response?.data?.message ||
@@ -74,10 +80,15 @@ export default function CompanyDetailPage() {
     loadDetailAndInvestments();
   }, [loadDetailAndInvestments]);
 
-  const totalVirtualInvestment = investments.reduce(
-    (sum, item) => sum + Number(item.amount ?? 0),
-    0,
-  );
+  function handleInvestSuccess() {
+    setIsInvestOpen(false);
+
+    if (page === 1) {
+      loadDetailAndInvestments();
+    } else {
+      setPage(1);
+    }
+  }
 
   function CompanyBadge({ name, logoUrl, className = "h-7 w-7 text-xs" }) {
     const [imgError, setImgError] = useState(false);
@@ -164,19 +175,41 @@ export default function CompanyDetailPage() {
 
             {/* View My Startup에서 받은 투자 내역 */}
             <div className="w-full mt-8 rounded-lg">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="w-full items-baseline gap-3">
-                  <h2 className="text-base font-bold  text-white">
+              <div className="mb-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-white">
                     View My Startup에서 받은 투자
                   </h2>
-                  <hr className="my-2.5 border-zinc-800" />
-                  {totalCount > 0 && (
-                    <p className="text-xs font-bold text-zinc-400">
-                      총 {formatWonAmount(totalVirtualInvestment)} ({totalCount}
-                      건)
-                    </p>
-                  )}{" "}
+
+                  <Dialog open={isInvestOpen} onOpenChange={setIsInvestOpen}>
+                    <DialogTrigger asChild>
+                      <Button
+                        disabled={!company}
+                        className="h-9 rounded-full bg-[#FF6238] px-5
+                     text-xs font-semibold text-white
+                     hover:bg-orange-600"
+                      >
+                        기업 투자하기
+                      </Button>
+                    </DialogTrigger>
+
+                    {company && (
+                      <InvestmentModal
+                        company={company}
+                        onSuccess={handleInvestSuccess}
+                      />
+                    )}
+                  </Dialog>
                 </div>
+
+                <hr className="my-2.5 border-zinc-800" />
+
+                {totalCount > 0 && (
+                  <p className="text-xs font-bold text-zinc-400">
+                    총 {formatWonAmount(totalVirtualInvestment)} ({totalCount}{" "}
+                    건)
+                  </p>
+                )}
               </div>
 
               {investments.length === 0 ? (
