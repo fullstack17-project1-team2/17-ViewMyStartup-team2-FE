@@ -37,10 +37,10 @@ export default function NewsSection() {
   return (
     <section
       aria-labelledby="news-heading"
-      className="my-12 rounded-2xl bg-neutral-950 px-5 py-8 text-white sm:px-8"
+      className="my-10 rounded-2xl bg-neutral-950 px-5 py-7 text-white sm:px-8"
     >
       {/* 3. 섹션 제목 */}
-      <div className="mb-6">
+      <div className="mb-5">
         <h2
           id="news-heading"
           className="border-l-4 border-orange-500 pl-3 text-2xl font-bold"
@@ -133,7 +133,7 @@ export default function NewsSection() {
           </div>
 
           {/* 9. 뉴스 출처 안내 */}
-          <p className="mt-5 text-right text-xs text-neutral-500">
+          <p className="mt-4 text-right text-xs text-neutral-500">
             {isMock
               ? "VMS 자체 제작 예시 콘텐츠"
               : "뉴스 검색 결과 제공: NAVER 검색 API"}
