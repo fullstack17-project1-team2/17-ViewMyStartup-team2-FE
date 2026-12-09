@@ -35,6 +35,7 @@ function PostDetailPage() {
   // 게시글은 처음 한 번만 불러옵니다. (불러올 때마다 조회수가 오르기 때문)
   useEffect(() => {
     let ignore = false;
+    setStatus("loading");
     (async () => {
       try {
         const [postResult, commentResult] = await Promise.all([
