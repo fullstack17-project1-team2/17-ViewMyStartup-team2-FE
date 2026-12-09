@@ -60,12 +60,22 @@ export default function CompanyDetailPage() {
         getCompanyInvestments(companyId, { page, size: PAGE_SIZE }),
       ]);
 
+      const newTotalCount = Number(investmentData?.totalCount ?? 0);
+      const newTotalPages = Math.max(1, Math.ceil(newTotalCount / PAGE_SIZE));
+
       setCompany(detailData);
+      setTotalCount(newTotalCount);
+      setTotalVirtualInvestment(investmentData?.totalVirtualInvestment ?? "0");
+
+      // 현재 페이지가 전체 페이지 수를 초과하는 경우
+      if (page > newTotalPages) {
+        setPage(newTotalPages);
+        return;
+      }
+
       setInvestments(
         Array.isArray(investmentData?.list) ? investmentData.list : [],
       );
-      setTotalCount(Number(investmentData?.totalCount ?? 0));
-      setTotalVirtualInvestment(investmentData?.totalVirtualInvestment ?? "0");
     } catch (error) {
       setErrorMsg(
         error?.response?.data?.message ||
@@ -237,10 +247,12 @@ export default function CompanyDetailPage() {
                           <th className="rounded-r-sm px-3 py-3 text-right"></th>
                         </tr>
                       </thead>
-                      <tr>
-                        <td colSpan={5} className="h-3 bg-black" />
-                      </tr>
+
                       <tbody className="divide-y divide-zinc-800/70  bg-[#2E2E2E] ">
+                        {" "}
+                        <tr aria-hidden="true">
+                          <td colSpan={5} className="h-3 bg-black p-0" />
+                        </tr>
                         {investments.map((item, idx) => {
                           const rank = (page - 1) * PAGE_SIZE + idx + 1;
 

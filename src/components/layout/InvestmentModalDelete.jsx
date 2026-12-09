@@ -32,7 +32,7 @@ export default function InvestmentModalDelete({
     e.preventDefault();
 
     if (!password) {
-      setFailPopupMessage("잘못된 비밀번호로 삭제에 실패하셨습니다.");
+      setFailPopupMessage("비밀번호를 입력해주세요.");
       return;
     }
 
@@ -43,14 +43,18 @@ export default function InvestmentModalDelete({
       onClose?.();
     } catch (error) {
       const status = error?.response?.status;
-      if (status === 403 || status === 400) {
+      const message = error?.response?.data?.message;
+
+      if (status === 400) {
+        setFailPopupMessage(
+          message || "잘못된 요청입니다. 입력 정보를 확인해주세요.",
+        );
+      } else if (status === 403) {
         setFailPopupMessage("잘못된 비밀번호로 삭제에 실패하셨습니다.");
       } else if (status === 404) {
         setFailPopupMessage("이미 삭제되었거나 존재하지 않는 투자 내역입니다.");
       } else {
-        setFailPopupMessage(
-          error?.response?.data?.message || "삭제 처리 중 오류가 발생했습니다.",
-        );
+        setFailPopupMessage(message || "삭제 처리 중 오류가 발생했습니다.");
       }
     } finally {
       setIsSubmitting(false);
