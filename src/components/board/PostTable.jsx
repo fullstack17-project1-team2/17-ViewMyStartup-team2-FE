@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 // 1. 작성일 표시 형식 (브라우저 시간대와 관계없이 한국 시간)
 const KST_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
@@ -21,7 +23,7 @@ function formatCreatedAt(createdAt) {
   return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
 }
 
-function PostTable({ posts }) {
+function PostTable({ posts, popularIds = [] }) {
   return (
     <div
       role="region"
@@ -63,14 +65,18 @@ function PostTable({ posts }) {
               key={post.id}
               className="h-12 transition-colors hover:bg-card [&>td]:relative [&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:bg-border [&>td:first-child]:after:left-8 [&>td:last-child]:after:right-8 last:[&>td]:after:hidden"
             >
-              {/* 5-1. 제목 (상세페이지 구현 후 링크 연결 예정) */}
+              {/* 게시글 상세 */}
               <td className="pr-3 pl-8">
-                <span
+                <Link
+                  to={`/posts/${post.id}`}
                   title={post.title}
-                  className="block truncate text-foreground"
+                  className="block truncate text-foreground hover:text-primary focus-visible:underline"
                 >
+                  {popularIds.includes(post.id) && (
+                    <Star size={15} aria-label="인기글" className="mr-2 inline-block fill-primary text-primary" />
+                  )}
                   {post.title}
-                </span>
+                </Link>
               </td>
 
               {/* 5-2. 작성자 */}
@@ -100,3 +106,5 @@ function PostTable({ posts }) {
 }
 
 export default PostTable;
+
+

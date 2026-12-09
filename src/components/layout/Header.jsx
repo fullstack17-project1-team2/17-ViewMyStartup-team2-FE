@@ -8,6 +8,7 @@ const navigation = [
   { to: "/compare", label: "나의 기업 비교" },
   { to: "/comparison-status", label: "비교 현황" },
   { to: "/investment-status", label: "투자 현황" },
+  { to: "/posts", label: "자유게시판" },
 ];
 
 function Header() {

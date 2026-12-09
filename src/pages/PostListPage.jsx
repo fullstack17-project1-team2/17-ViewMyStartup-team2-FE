@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   useLocation,
   useNavigationType,
+  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 
@@ -16,9 +17,11 @@ import {
 } from "../constants/postSortOptions";
 
 import usePosts from "../hooks/usePosts";
+import PostFormModal from "../components/board/PostFormModal";
+import { getPosts } from "../api/post";
 
 const DEFAULT_PAGE = 1;
-const DEFAULT_SIZE = 10;
+const DEFAULT_SIZE = 7;
 const MAX_SIZE = 100;
 const MAX_SKIP = 2147483647;
 const QUERY_KEYS = ["page", "size", "keyword", "sortBy", "order"];
@@ -81,6 +84,10 @@ function setPageParam(params, page) {
 }
 
 function PostListPage() {
+  const navigate = useNavigate();
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [writeKey, setWriteKey] = useState(0);
+  const [popularIds, setPopularIds] = useState([]);
   // 4. 실제 조회 조건은 URL에서 관리
   const [searchParams, setSearchParams] = useSearchParams();
   const { page, size, keyword, sortBy, order, sort, isValid } =
@@ -130,6 +137,22 @@ function PostListPage() {
     order,
     enabled: isValid,
   });
+
+  useEffect(() => {
+    let active = true;
+    getPosts({ page: 1, size: 5, sortBy: "viewCount", order: "desc" })
+      .then((data) => {
+        if (active && Array.isArray(data?.list)) {
+          setPopularIds(data.list.map((post) => post.id));
+        }
+      })
+      .catch(() => {
+        if (active) setPopularIds([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 8. 마지막 페이지를 초과한 경우 마지막 페이지로 이동
   const lastPage = Math.max(1, Math.ceil(totalCount / size));
@@ -203,6 +226,11 @@ function PostListPage() {
     setSearchParams(nextParams);
   };
 
+  const openWriteModal = () => {
+    setWriteKey((key) => key + 1);
+    setWriteOpen(true);
+  };
+
   // 14. 화면 상태 결정 (null이면 정상 목록)
   let status = null;
 
@@ -223,10 +251,15 @@ function PostListPage() {
         onClearSearch={handleClearSearch}
         sort={sort}
         onSortChange={handleSortChange}
+        onCreatePost={openWriteModal}
         showControls={status === null || status === "empty"}
       />
 
-      {status ? <PostListState type={status} /> : <PostTable posts={posts} />}
+      {status ? (
+        <PostListState type={status} />
+      ) : (
+        <PostTable posts={posts} popularIds={popularIds} />
+      )}
 
       {status === null && (
         <Pagination
@@ -236,6 +269,16 @@ function PostListPage() {
           onPageChange={handlePageChange}
         />
       )}
+
+      <PostFormModal
+        key={writeKey}
+        open={writeOpen}
+        onOpenChange={setWriteOpen}
+        mode="create"
+        onDone={(created) =>
+          navigate(created?.id ? `/posts/${created.id}` : "/posts")
+        }
+      />
     </section>
   );
 }
