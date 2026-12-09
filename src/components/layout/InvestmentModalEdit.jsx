@@ -1,5 +1,7 @@
 // 투자 코멘트 수정 모달 (투자자와 투자금액은 수정 불가)
 // InvestmentModal.jsx와 분리해 별도로 작성
+// 투자 코멘트(comment, 공백 제거 후 1~1000자)와 비밀번호(password, 4~20자)를
+// 입력받아 PATCH /investments/:investmentId를 호출
 
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, X } from "lucide-react";
