@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Star } from "lucide-react";
 
 // 1. 작성일 표시 형식 (브라우저 시간대와 관계없이 한국 시간)
 const KST_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
