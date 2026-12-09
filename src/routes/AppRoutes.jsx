@@ -9,6 +9,7 @@ import ComparePage from "../pages/ComparePage";
 import ComparisonResultPage from "../pages/CompareResultPage";
 import ComparisonStatusPage from "../pages/ComparisonStatusPage";
 import InvestmentStatusPage from "../pages/InvestmentStatusPage";
+import PostListPage from "../pages/PostListPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
 function AppRoutes() {
@@ -35,6 +36,9 @@ function AppRoutes() {
 
         {/* 6. 기업 투자 현황 페이지 */}
         <Route path="investment-status" element={<InvestmentStatusPage />} />
+
+        {/* 6-1. 자유게시판 목록 페이지 */}
+        <Route path="posts" element={<PostListPage />} />
 
         {/* 7. 존재하지 않는 페이지 */}
         <Route path="*" element={<NotFoundPage />} />
