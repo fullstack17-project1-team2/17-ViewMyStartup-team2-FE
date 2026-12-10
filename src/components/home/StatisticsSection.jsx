@@ -55,7 +55,7 @@ function StatisticsSection({ statistics, loading, error }) {
                 {label}
               </p>
 
-              <p className="mt-1 wrap-break-words text-2xl font-bold tabular-nums lg:text-3xl">
+              <p className="mt-1 wrap-break-word text-2xl font-bold tabular-nums lg:text-3xl">
                 {loading ? "조회 중..." : error ? "-" : value}
               </p>
             </div>
