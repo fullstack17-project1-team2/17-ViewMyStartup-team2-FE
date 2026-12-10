@@ -9,6 +9,23 @@
 @import "shadcn/tailwind.css";
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
+/* 랜딩페이지 메인 타이틀 전용 폰트 */
+@font-face {
+  font-family: "BithumbGothicBasic";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2610082345@basic/basic/Bithumb%20Gothic%20Basic.woff2")
+    format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  font-style: normal;
+}
+
+/* 랜딩페이지 메인 타이틀 */
+.home-hero-title {
+  font-family: "BithumbGothicBasic", sans-serif;
+  font-style: normal;
+  font-weight: 700;
+}
+
 /* 2. shadcn 다크 스타일 호환 설정 */
 @custom-variant dark (&:is(.dark *));
 
@@ -154,7 +171,7 @@
 
   /* 4-14. 공통 레이아웃 규격 */
   --layout-max-width: 1200px;
-  --header-height: 60px;
+  --header-height: 80px;
 }
 
 /* 5. 전체 페이지 기본 스타일 */

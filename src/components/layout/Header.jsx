@@ -35,7 +35,7 @@ function Header() {
       }}
     >
       {/* 5. 공통 Header 콘텐츠 영역 */}
-      <div className="vms-container flex h-(--header-height) items-center justify-between md:justify-start md:gap-8 lg:gap-14">
+      <div className="vms-container flex h-(--header-height) items-center justify-between md:gap-8 lg:gap-14">
         {/* 6. View My Startup 로고 */}
         <Link
           to="/"
@@ -43,11 +43,11 @@ function Header() {
           aria-label="View My Startup 홈"
           className="shrink-0 text-foreground"
         >
-          <span className="block font-serif text-lg leading-none tracking-tight">
+          <span className="block font-serif text-2xl leading-none tracking-tight">
             view
           </span>
 
-          <span className="block text-lg font-semibold leading-none tracking-tight">
+          <span className="block text-2xl font-semibold leading-none tracking-tight">
             my startup
           </span>
         </Link>
@@ -63,7 +63,7 @@ function Header() {
               to={to}
               onClick={closeMenu}
               className={({ isActive }) =>
-                `whitespace-nowrap text-center text-[10px] transition-colors hover:text-white min-[376px]:text-left min-[376px]:text-[clamp(8px,1.9vw,14px)] min-[745px]:text-sm ${isActive ? "font-semibold text-white" : "text-zinc-400"}`
+                `whitespace-nowrap text-center text-[10px] transition-colors hover:text-white min-[376px]:text-left min-[376px]:text-[clamp(8px,1.9vw,14px)] min-[745px]:text-xl ${isActive ? "font-semibold text-white" : "font-bold text-zinc-400"}`
               }
             >
               {label}

@@ -32,18 +32,25 @@ export default function NewsSection() {
     "/images/news/venture.png",
     "/images/news/ai.png",
     ];
+  // 2-2. 뉴스 개수에 따른 동적 그리드 설정
+  const newsGridClass =
+    news.length === 1
+      ? "md:grid-cols-1"
+      : news.length === 2
+        ? "md:grid-cols-2"
+        : "md:grid-cols-3";
 
 
   return (
     <section
       aria-labelledby="news-heading"
-      className="my-12 rounded-2xl bg-neutral-950 px-5 py-8 text-white sm:px-8"
+      className="my-10 text-white"
     >
       {/* 3. 섹션 제목 */}
-      <div className="mb-6">
+      <div className="mb-5">
         <h2
           id="news-heading"
-          className="border-l-4 border-orange-500 pl-3 text-2xl font-bold"
+          className="border-l-4 border-orange-500 pl-3 text-4xl font-bold"
         >
           스타트업 뉴스
         </h2>
@@ -115,7 +122,7 @@ export default function NewsSection() {
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className={`grid grid-cols-1 gap-5 ${newsGridClass}`}>
             {news.map((article, index) => (
               <NewsCard
                 key={`${category}-${article.link || index}-${index}`}
@@ -131,14 +138,6 @@ export default function NewsSection() {
               />
             ))}
           </div>
-
-          {/* 9. 뉴스 출처 안내 */}
-          <p className="mt-5 text-right text-xs text-neutral-500">
-            {isMock
-              ? "VMS 자체 제작 예시 콘텐츠"
-              : "뉴스 검색 결과 제공: NAVER 검색 API"}
-            {" · 이미지는 카테고리별 대표 이미지입니다."}
-          </p>
         </>
       )}
     </section>
