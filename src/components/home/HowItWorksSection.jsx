@@ -28,7 +28,7 @@ function HowItWorksSection() {
       {/* 2. 섹션 제목 */}
       <h2
         id="how-it-works-heading"
-        className="mb-6 border-l-4 border-primary pl-3 text-2xl font-bold"
+        className="mb-6 border-l-4 border-primary pl-3 text-4xl font-bold"
       >
         이렇게 이용해보세요!
       </h2>
@@ -51,11 +51,11 @@ function HowItWorksSection() {
 
               {/* 단계별 설명 카드 */}
               <div className="mt-4 w-full flex-1 rounded-xl border border-border bg-card p-5 text-center">
-                <p className="text-xs font-bold text-primary">
+                <p className="text-2xl font-bold text-primary">
                   STEP {String(id).padStart(2, "0")}
                 </p>
 
-                <h3 className="mt-2 text-lg font-semibold">
+                <h3 className="mt-2 text-2xl font-semibold">
                   {title}
                 </h3>
 

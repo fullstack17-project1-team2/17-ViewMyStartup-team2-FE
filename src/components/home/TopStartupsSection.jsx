@@ -18,7 +18,7 @@ function TopStartupsSection({ topStartups, loading, error }) {
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2
           id="top-startups-heading"
-          className="border-l-4 border-primary pl-3 text-xl font-bold md:text-2xl"
+          className="border-l-4 border-primary pl-3 text-2xl font-bold md:text-4xl"
         >
           지금 주목받는 스타트업 TOP 3
         </h2>
@@ -107,7 +107,7 @@ function TopStartupsSection({ topStartups, loading, error }) {
                 />
 
                 <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold group-hover:text-primary">
+                  <h3 className="truncate text-3xl font-bold group-hover:text-primary">
                     {company.name}
                   </h3>
 
@@ -119,11 +119,11 @@ function TopStartupsSection({ topStartups, loading, error }) {
 
               {/* 6-3. 실제 누적 투자 금액 */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xl text-muted-foreground">
                   투자금액
                 </span>
 
-                <span className="text-lg font-bold">
+                <span className="text-xl font-bold">
                   {formatAmount(company.funding)}
                 </span>
               </div>

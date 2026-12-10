@@ -51,7 +51,7 @@ function StatisticsSection({ statistics, loading, error }) {
 
             {/* 통계 이름 및 수치 */}
             <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-lg text-muted-foreground">
                 {label}
               </p>
 
