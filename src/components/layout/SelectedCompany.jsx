@@ -1,6 +1,15 @@
 import CompanyLogo from "@/components/common/CompanyLogo";
+import CompanyComparisonChart from "@/components/layout/CompanyComparisonChart";
 
-export default function SelectedCompany({ company, isLoading, errorMessage }) {
+export default function SelectedCompany({
+  company,
+  targets,
+  isLoading,
+  errorMessage,
+}) {
+  // 기업 정보가 정상적으로 있을 때만 그래프를 함께 보여줍니다.
+  const showChart = !isLoading && !errorMessage && Boolean(company);
+
   // 상태에 따라 카드 안에 보여줄 내용을 고릅니다.
   function renderContent() {
     if (isLoading) {
@@ -50,8 +59,22 @@ export default function SelectedCompany({ company, isLoading, errorMessage }) {
       <h2 className="mb-4 text-base font-bold min-[376px]:text-lg min-[745px]:text-xl">
         내가 선택한 기업
       </h2>
-      <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-sm bg-card px-5 py-6 text-center min-[376px]:min-h-[240px] min-[745px]:min-h-[300px]">
-        {renderContent()}
+      {/* 그래프가 있으면 모바일은 위아래, 745px 이상은 왼쪽 기업 정보 / 오른쪽 그래프로 나눕니다. */}
+      <div
+        className={`flex min-h-[180px] flex-col rounded-sm bg-card px-5 py-6 text-center min-[376px]:min-h-[240px] min-[745px]:min-h-[300px] ${
+          showChart
+            ? "gap-6 min-[745px]:flex-row min-[745px]:items-stretch min-[745px]:gap-8 min-[745px]:pr-8"
+            : "items-center justify-center gap-3"
+        }`}
+      >
+        <div className="flex shrink-0 flex-col items-center justify-center gap-3 min-[745px]:w-1/4 min-[745px]:max-w-60">
+          {renderContent()}
+        </div>
+        {showChart && (
+          <div className="min-w-0 flex-1 text-left">
+            <CompanyComparisonChart myCompany={company} targets={targets} />
+          </div>
+        )}
       </div>
     </section>
   );

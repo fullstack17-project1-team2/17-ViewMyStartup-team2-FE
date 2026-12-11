@@ -48,12 +48,35 @@ const SORT_OPTIONS = [
   },
 ];
 
+// 직원 수는 0 이상의 정수일 때만 정상 값으로 봅니다.
+function isValidEmployees(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+// 정렬에 쓸 값을 BigInt로 바꿉니다. 없거나 형식이 잘못된 값은 null을 돌려줍니다.
+// 잘못된 값을 0으로 바꾸지 않아야 실제 0과 구분됩니다.
+function toSortValue(value, sortBy) {
+  if (sortBy === "employees") {
+    return isValidEmployees(value) ? BigInt(value) : null;
+  }
+  // 금액은 원 단위 숫자 문자열만 정상 값입니다. (formatAmount와 같은 기준)
+  return typeof value === "string" && /^\d+$/.test(value)
+    ? BigInt(value)
+    : null;
+}
+
 function sortCompanies(companies, sortBy, order) {
   // sort는 배열을 직접 바꾸므로 복사본([...companies])을 정렬합니다.
   return [...companies].sort((a, b) => {
     // 큰 금액 문자열도 정확하게 비교하려고 BigInt로 바꿉니다.
-    const valueA = BigInt(a[sortBy]);
-    const valueB = BigInt(b[sortBy]);
+    const valueA = toSortValue(a[sortBy], sortBy);
+    const valueB = toSortValue(b[sortBy], sortBy);
+
+    // 값이 없거나 잘못된 기업은 정렬 방향과 관계없이 맨 아래에 둡니다.
+    if (valueA === null || valueB === null) {
+      if (valueA === null && valueB === null) return a.id - b.id;
+      return valueA === null ? 1 : -1;
+    }
 
     // 값이 같으면 정렬 방향과 관계없이 ID가 작은 기업이 먼저입니다.
     if (valueA === valueB) return a.id - b.id;
@@ -200,7 +223,9 @@ export default function ComparisonResult({ result, isLoading, errorMessage }) {
                     {formatAmount(company.revenue)}
                   </td>
                   <td className="break-keep px-2 py-3 tabular-nums text-zinc-200">
-                    {company.employees.toLocaleString("ko-KR")}명
+                    {isValidEmployees(company.employees)
+                      ? `${company.employees.toLocaleString("ko-KR")}명`
+                      : "-"}
                   </td>
                 </tr>
               ))

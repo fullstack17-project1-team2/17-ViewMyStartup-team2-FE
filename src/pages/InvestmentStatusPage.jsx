@@ -119,7 +119,7 @@ function InvestmentStatusPage() {
   return (
     <section ref={sectionRef} className="vms-container vms-page">
       {/* 8. 제목 및 정렬 */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="shrink-0 text-xl font-bold md:text-2xl">투자 현황</h1>
 
         {hasInvestments && !error && (
