@@ -26,6 +26,116 @@
   font-weight: 700;
 }
 
+/* 랜딩페이지 Hero 영역 */
+.hero {
+  position: relative;
+  width: calc(100% - 40px);
+  max-width: var(--layout-max-width);
+  margin: 0 auto;
+}
+
+/* 태블릿 */
+@media (min-width: 768px) {
+  .hero {
+    width: calc(100% - 48px);
+  }
+}
+
+/* 데스크톱 */
+@media (min-width: 1024px) {
+  .hero {
+    width: calc(100% - 64px);
+  }
+}
+
+/* Hero 이미지 원본 비율 유지 */
+.hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Hero 이미지 하단 그라데이션 */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  background: linear-gradient(
+    to bottom,
+    transparent 80%,
+    rgba(20, 20, 20, 0.5) 90%,
+    #141414 100%
+  );
+}
+
+/* Hero 제목 및 버튼 위치 */
+.hero-content {
+  position: absolute;
+  top: 50%;
+  left: 17%;
+  transform: translateY(-50%);
+}
+
+
+/* 태블릿 Hero */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .home-hero-content {
+    left: 10%;
+    top: 50%;
+  }
+}
+
+/* 모바일 Hero */
+@media (max-width: 767px) {
+  .home-hero-background {
+    margin-top: 0;
+    display: grid;
+    min-height: 340px;
+    align-items: center;
+  }
+
+  .home-hero-image {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+
+  .home-hero-overlay {
+    background-image:
+      linear-gradient(
+        to bottom,
+        #141414 0%,
+        rgba(20, 20, 20, 0.35) 45%,
+        transparent 70%,
+        #141414 100%
+      ),
+      linear-gradient(
+        to right,
+        rgba(20, 20, 20, 0.65) 0%,
+        rgba(20, 20, 20, 0.35) 60%,
+        transparent 100%
+      );
+  }
+
+  .home-hero-content {
+    position: relative;
+    grid-area: 1 / 1;
+    top: auto;
+    left: auto;
+    transform: none;
+    padding: 24px;
+  }
+}
+
+/* 모바일 메뉴가 열려 있을 때 Hero 영역 겹침 방지 */
+.home-layout:has(#mobile-navigation:not([hidden]))
+  .home-hero-background {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+
 /* 2. shadcn 다크 스타일 호환 설정 */
 @custom-variant dark (&:is(.dark *));
 
