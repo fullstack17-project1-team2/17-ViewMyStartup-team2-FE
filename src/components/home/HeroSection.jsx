@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 
@@ -5,10 +6,19 @@ function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="mx-auto grid w-[95%] items-center gap-5 md:grid-cols-2 md:gap-6 "
+      className="hero"
     >
-      {/* 1. 메인 문구 및 이동 버튼 */}
-      <div>
+      {/* 1. Hero 대표 이미지 */}
+      <img
+        src="/images/home/landingPage_img.webp"
+        alt=""
+        width={1536}
+        height={864}
+        fetchPriority="high"
+      />
+
+      {/* 2. 메인 문구 및 이동 버튼 */}
+      <div className="hero-content">
         <h1
           id="hero-heading"
           className="home-hero-title text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
@@ -25,16 +35,6 @@ function HeroSection() {
           기업 둘러보기
           <ChevronRight size={30} aria-hidden="true" />
         </Link>
-      </div>
-
-      {/* 2. Hero 대표 이미지 */}
-      <div className="flex items-center justify-center md:justify-start">
-        <img
-          src="/images/home/hero.png"
-          alt="스타트업의 성장과 기업 비교 및 가상 투자를 표현한 예시 그래픽"
-          className="w-full max-w-121.5 object-contain"
-          fetchPriority="high"
-        />
       </div>
     </section>
   );
